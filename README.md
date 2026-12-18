@@ -34,13 +34,23 @@ hand. Change `index.html`, then run `npm run docs`.
 
 ```bash
 npm install       # jsdom, for the DOM tests
-npm test          # 42 integration tests, driving the real page
+npm test          # 57 integration checks, driving the real page
 npm run balance   # exhaustive balance report
 npm run check     # everything, exits nonzero on regression — use this in CI
 npm run docs      # regenerate the derived files
 npm run suggest   # minimal edits for outstanding balance findings
 npm run serve     # http://localhost:8080
 ```
+
+### Stateful prototype slice
+
+The start screen also offers **Play the 1988–1999 Slice**: a deterministic,
+seven-choice scenario covering Free Trade, Meech Lake (1990), the GST (1991),
+a fixed 1993 Progressive Conservative defeat, opposition action, and the 1995
+Quebec referendum. The 1995 NO and YES routes have different 1996 endpoints.
+The YES route intentionally stops at the opening of sovereignty negotiations;
+it does not model the detailed settlement pack. This prototype is separate from
+the original 1968–2030 V1 mode and does not retrofit its linear decision list.
 
 ### The tooling
 

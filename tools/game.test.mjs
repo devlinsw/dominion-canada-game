@@ -237,6 +237,158 @@ group('Model integrity');
   }
 }
 
+group('Issue #1 · stateful 1988–1999 vertical slice');
+{
+  function launchSlice(ctx, seed = 41) {
+    const start = ctx.doc.querySelector('[data-action="start-slice"]');
+    if (!start || typeof ctx.w.eval('startSliceGame') !== 'function') return false;
+    click(ctx.doc, '[data-action="start-slice"]');
+    ctx.w.eval(`startSliceGame(${seed})`);
+    return true;
+  }
+  function sliceState(ctx) { return ctx.w.eval('sliceState'); }
+  function sliceTitle(ctx) { return ctx.doc.querySelector('.slice-title')?.textContent ?? ''; }
+  function sliceChoices(ctx) {
+    return [...ctx.doc.querySelectorAll('.slice-choice-button')]
+      .map((b) => b.querySelector('.slice-choice-label').textContent);
+  }
+  function pickSlice(ctx, text) {
+    const button = [...ctx.doc.querySelectorAll('.slice-choice-button')]
+      .find((b) => b.querySelector('.slice-choice-label').textContent.includes(text));
+    if (!button) throw new Error(`no slice choice containing "${text}"; found: ${sliceChoices(ctx).join(' | ')}`);
+    button.click();
+  }
+  function continueSlice(ctx) {
+    const button = ctx.doc.querySelector('[data-action="slice-continue"]');
+    if (!button) throw new Error('no slice Continue action');
+    button.click();
+  }
+  function playToGST(ctx, tradeChoice) {
+    pickSlice(ctx, tradeChoice);
+    continueSlice(ctx); // Meech Lake
+    pickSlice(ctx, 'Let the Accord lapse');
+    continueSlice(ctx); // delayed 1991 effect
+    const delayedText = ctx.doc.querySelector('.slice-delayed-effect')?.textContent ?? '';
+    const economyBeforeDelivery = sliceState(ctx).metrics.economy -
+      (sliceState(ctx).history.find((entry) => entry.kind === 'delayed')?.effects.economy ?? 0);
+    if (delayedText) continueSlice(ctx); // GST
+    return { delayedText, economyBeforeDelivery, choices: sliceChoices(ctx) };
+  }
+  function playToReferendum(ctx) {
+    pickSlice(ctx, 'Ratify the agreement');
+    continueSlice(ctx);
+    pickSlice(ctx, 'Let the Accord lapse');
+    continueSlice(ctx);
+    continueSlice(ctx); // delayed effect, then GST
+    pickSlice(ctx, 'Implement the GST');
+    continueSlice(ctx);
+    pickSlice(ctx, 'Campaign on fiscal restraint');
+    continueSlice(ctx); // transfer of government, then opposition
+    pickSlice(ctx, 'Organize provincial allies');
+    continueSlice(ctx); // referendum
+  }
+  function finishBranch(ctx, referendumChoice) {
+    pickSlice(ctx, referendumChoice);
+    continueSlice(ctx); // branch-specific resolution scene
+    const resolutionTitle = sliceTitle(ctx);
+    pickSlice(ctx, 'Accept the mandate');
+    continueSlice(ctx); // ending
+    return { resolutionTitle, ending: ctx.doc.querySelector('.slice-ending-title')?.textContent ?? '' };
+  }
+
+  const unavailable = !launchSlice(boot());
+  ok(!unavailable, 'the stateful slice has a separate launch control and preserves V1');
+  if (unavailable) {
+    ok(false, 'an earlier free-trade choice changes a later option visibly', 'slice launch unavailable');
+    ok(false, 'a queued consequence is delivered after its originating choice', 'slice launch unavailable');
+    ok(false, 'the 1993 defeat transfers power and opposition choices have agency', 'slice launch unavailable');
+    ok(false, 'the 1991 GST scene and both 1995 continuations are reachable', 'slice launch unavailable');
+    ok(false, 'the slice is deterministic and completable in one short run', 'slice launch unavailable');
+  } else {
+    const managed = boot();
+    launchSlice(managed);
+    ok(sliceTitle(managed).includes('Free Trade') && managed.doc.getElementById('current-year').textContent === '1988',
+      'the slice opens at Free Trade in 1988');
+    const managedPath = playToGST(managed, 'Renegotiate with safeguards');
+
+    const continental = boot();
+    launchSlice(continental);
+    const otherPath = playToGST(continental, 'Ratify the agreement');
+    ok(managedPath.choices.some((label) => label.includes('Harmonize GST')) &&
+      !otherPath.choices.some((label) => label.includes('Harmonize GST')),
+      'an earlier free-trade choice changes a later GST option visibly');
+    ok(Boolean(managedPath.delayedText) &&
+      sliceState(managed).history.some((entry) => entry.kind === 'delayed' && entry.year === 1991) &&
+      sliceState(managed).delayedEffects.length === 0,
+      'the free-trade delayed effect is delivered and logged in 1991');
+    ok(managedPath.economyBeforeDelivery !== sliceState(managed).metrics.economy,
+      'the delivered delayed effect changes state after its originating choice');
+    ok(managed.doc.getElementById('current-year').textContent === '1991' &&
+      sliceTitle(managed).includes('GST'), 'the slice GST decision is dated 1991, not 1992');
+
+    const defeat = boot();
+    launchSlice(defeat);
+    pickSlice(defeat, 'Ratify the agreement');
+    continueSlice(defeat);
+    pickSlice(defeat, 'Let the Accord lapse');
+    continueSlice(defeat);
+    continueSlice(defeat);
+    pickSlice(defeat, 'Implement the GST');
+    continueSlice(defeat);
+    ok(sliceTitle(defeat).includes('Election') && defeat.doc.getElementById('current-year').textContent === '1993',
+      'the 1993 election follows the 1991 fiscal decision');
+    pickSlice(defeat, 'Campaign on fiscal restraint');
+    ok(sliceState(defeat).governmentParty === 'Liberal' && sliceState(defeat).playerParty === 'Progressive Conservative' &&
+      sliceState(defeat).status === 'opposition', 'election defeat transfers government and keeps the player in opposition');
+    continueSlice(defeat);
+    const oppositionButtons = sliceChoices(defeat);
+    const socialBefore = sliceState(defeat).metrics.social;
+    pickSlice(defeat, 'Organize provincial allies');
+    ok(oppositionButtons.length >= 2 && sliceState(defeat).metrics.social !== socialBefore &&
+      sliceState(defeat).oppositionAction === 'provincial-allies',
+      'opposition has distinct, consequential choices rather than reduced governing effects');
+    continueSlice(defeat);
+    ok(sliceTitle(defeat).includes('Referendum') &&
+      defeat.doc.querySelector('.slice-context').textContent.includes('provincial allies'),
+      'the opposition action visibly shapes the later referendum context');
+
+    const noRun = boot();
+    launchSlice(noRun, 1234);
+    playToReferendum(noRun);
+    const no = finishBranch(noRun, 'Accept the NO mandate');
+    ok(no.resolutionTitle.includes('NO') && no.ending.includes('NO'),
+      'the 1995 NO vote reaches its distinct branch resolution');
+
+    const yesRun = boot();
+    launchSlice(yesRun, 1234);
+    playToReferendum(yesRun);
+    const yes = finishBranch(yesRun, 'Accept the YES mandate');
+    ok(yes.resolutionTitle.includes('YES') && yes.ending.includes('YES') &&
+      no.ending !== yes.ending, 'the 1995 YES vote reaches a distinct branch resolution');
+    ok(sliceState(noRun).choiceHistory.length === 7 && sliceState(yesRun).choiceHistory.length === 7,
+      'each complete branch is a small seven-choice playthrough');
+
+    const replay = boot();
+    launchSlice(replay, 1234);
+    playToReferendum(replay);
+    finishBranch(replay, 'Accept the NO mandate');
+    ok(JSON.stringify(sliceState(noRun)) === JSON.stringify(sliceState(replay)),
+      'same seed and choices reproduce the complete branch state exactly');
+
+    const savedV1 = boot();
+    click(savedV1.doc, '[data-action="start"]');
+    click(savedV1.doc, '.choice-button', 0);
+    click(savedV1.doc, '.continue-button');
+    const v1Save = savedV1.w.localStorage.getItem('dominion.save.v1');
+    launchSlice(savedV1, 1234);
+    playToReferendum(savedV1);
+    finishBranch(savedV1, 'Accept the NO mandate');
+    click(savedV1.doc, '[data-action="slice-return"]');
+    ok(v1Save !== null && savedV1.w.localStorage.getItem('dominion.save.v1') === v1Save,
+      'returning from the prototype preserves an in-progress V1 save');
+  }
+}
+
 console.log(`\n${'─'.repeat(60)}`);
 console.log(`${pass} passed, ${fails.length} failed`);
 if (fails.length) { fails.forEach((f) => console.log(`  ✗ ${f}`)); process.exit(1); }
