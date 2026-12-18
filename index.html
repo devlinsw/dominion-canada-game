@@ -784,6 +784,18 @@ body::before {
   background: rgba(233,196,106,0.06); color: rgba(255,255,255,0.72);
   font-size: 0.72rem; line-height: 1.6;
 }
+.slice-dossiers, .slice-delayed-crisis-log {
+  margin: 0.8rem 0; padding: 0.8rem 0.9rem;
+  border: 1px solid rgba(42,157,143,0.3); background: rgba(42,157,143,0.06);
+  color: rgba(255,255,255,0.72); font-size: 0.7rem; line-height: 1.55;
+}
+.slice-dossiers h3 { margin: 0; color: #4fd1c5; font-size: 0.75rem; }
+.slice-dossiers ol { display: grid; gap: 0.55rem; margin: 0.55rem 0 0; padding-left: 1.3rem; }
+.slice-dossier { display: grid; gap: 0.2rem; padding-left: 0.15rem; }
+.slice-dossier-title { color: rgba(255,255,255,0.92); }
+.slice-dossier-countdown { color: #e9c46a; font-family: 'Space Mono', monospace; }
+.slice-dossier-summary { margin: 0.3rem 0; }
+.slice-delayed-crisis-log { border-color: rgba(214,40,40,0.35); background: rgba(214,40,40,0.06); }
 @media (max-width: 600px) {
   .slice-metrics { grid-template-columns: 1fr; }
 }
@@ -1671,21 +1683,21 @@ const SLICE_SCENES = {
         label: 'Ratify the agreement — continental trade',
         desc: 'Take the FTA as negotiated. The integration gains arrive quickly, with less policy room later.',
         effects: { economy: 4, sovereign: -5, approval: 2 }, set: { tradePosture: 'continental' },
-        delayed: { dueYear: 1991, title: 'Export adjustment', effects: { economy: 2, sovereign: -1 }, text: 'Three years after ratification, export growth improves the outlook while continental dependence deepens.' },
+        delayed: { targetScene: 'gst', dueYear: 1991, title: 'Export adjustment', effects: { economy: 2, sovereign: -1 }, text: 'Three years after ratification, export growth improves the outlook while continental dependence deepens.' },
         next: 'meech', consequence: 'The agreement takes effect. The near-term trade opening is now part of the fiscal backdrop.'
       },
       {
         label: 'Renegotiate with safeguards',
         desc: 'Pay Political Capital for managed trade while protecting more provincial and cultural policy room.', politicalCost: 3,
         effects: { economy: 2, unity: 2, approval: 1 }, set: { tradePosture: 'managed' },
-        delayed: { dueYear: 1991, title: 'Managed-trade adjustment', effects: { economy: 1, unity: 1 }, text: 'Three years later, a slower export adjustment arrives with the provincial safeguards still in place.' },
+        delayed: { targetScene: 'gst', dueYear: 1991, title: 'Managed-trade adjustment', effects: { economy: 1, unity: 1 }, text: 'Three years later, a slower export adjustment arrives with the provincial safeguards still in place.' },
         next: 'meech', consequence: 'A safeguarded agreement takes effect. Its slower gains leave room for later federal-provincial coordination.'
       },
       {
         label: 'Reject the agreement — strengthen east–west trade',
         desc: 'Keep more economic distance from the United States and invest in internal trade.',
         effects: { economy: -2, sovereign: 5, unity: 2 }, set: { tradePosture: 'protected' },
-        delayed: { dueYear: 1991, title: 'Trade adjustment', effects: { economy: -1, unity: 1 }, text: 'The protected market avoids deeper integration but brings a delayed adjustment cost.' },
+        delayed: { targetScene: 'gst', dueYear: 1991, title: 'Trade adjustment', effects: { economy: -1, unity: 1 }, text: 'The protected market avoids deeper integration but brings a delayed adjustment cost.' },
         next: 'meech', consequence: 'The agreement is rejected. Provincial trade cooperation becomes more important than continental access.'
       }
     ]
@@ -2272,6 +2284,35 @@ function sliceStatusText() {
   return `${government}. ${trade} ${fiscal}`.trim();
 }
 
+function renderSliceDossiers(sceneId) {
+  const pending = sliceState.delayedEffects;
+  if (!pending.length) return '';
+  const scene = SLICE_SCENES[sceneId];
+  const currentYear = scene?.year ?? 0;
+  const visible = pending.slice(0, 3);
+  const summary = pending.length > visible.length
+    ? `${pending.length} pending delayed consequences — showing ${visible.length}.`
+    : `${pending.length} pending delayed consequence${pending.length === 1 ? '' : 's'}.`;
+  return `<section class="slice-dossiers" role="region" aria-label="Pending consequence dossiers" aria-live="polite">
+    <h3>Pending consequence dossiers</h3>
+    <p class="slice-dossier-summary">${summary}</p>
+    <ol>${visible.map((effect) => {
+      const target = SLICE_SCENES[effect.targetScene];
+      const targetTitle = target?.title ?? `Year ${effect.dueYear}`;
+      const yearsRemaining = Math.max(0, effect.dueYear - currentYear);
+      const countdown = yearsRemaining === 0
+        ? `Due now in ${effect.dueYear}`
+        : `${yearsRemaining} year${yearsRemaining === 1 ? '' : 's'} until ${effect.dueYear}`;
+      return `<li class="slice-dossier">
+        <strong class="slice-dossier-title">${esc(effect.title)}</strong>
+        <span>Trigger: entering ${esc(targetTitle)} (${effect.dueYear})</span>
+        <span class="slice-dossier-countdown">Countdown: ${countdown}</span>
+        <span>${esc(effect.text)}</span>
+      </li>`;
+    }).join('')}</ol>
+  </section>`;
+}
+
 function updateSliceProgress(label) {
   const done = sliceState.choiceHistory.length;
   $('progress-fill').style.width = `${(done / SLICE_SCENE_COUNT) * 100}%`;
@@ -2298,6 +2339,7 @@ function renderSliceScene() {
     <div class="decision-context slice-context">${esc(sliceContext(sceneId, scene))}</div>
     <div class="slice-status slice-government">${esc(sliceStatusText())}</div>
     ${renderSliceModel()}
+    ${renderSliceDossiers(sceneId)}
     ${locked}
     ${choices.map((choice, index) => {
       const cost = choice.politicalCost || 0;
@@ -2350,13 +2392,22 @@ function renderSliceConsequence(scene, choice, ledger) {
     <div class="slice-resource-log" aria-live="polite">${esc(sliceCapitalLog(ledger))}</div>
     <div class="slice-status slice-government">${esc(sliceStatusText())}</div>
     ${renderSliceModel()}
+    ${renderSliceDossiers(sliceState.sceneId)}
     <button class="continue-button" data-action="slice-continue">Continue →</button>
   </div>`;
   updateSliceProgress();
   $('decision-container').querySelector('.continue-button').focus();
 }
 
-function renderSliceDelayed(effects, dueYear) {
+function sliceDelayedCrisisLog(changes) {
+  const entered = changes.entered
+    .map((key) => `${METRICS.find((metric) => metric.id === key).label} crisis entered below ${SLICE_CRISIS_ENTER}/100.`);
+  const cleared = changes.cleared
+    .map((key) => `${METRICS.find((metric) => metric.id === key).label} crisis cleared at ${SLICE_CRISIS_CLEAR}/100.`);
+  return [...entered, ...cleared].join(' ') || 'No crisis threshold changed with this delayed consequence.';
+}
+
+function renderSliceDelayed(effects, dueYear, crisisChanges) {
   $('current-year').textContent = String(dueYear);
   $('term-info').textContent = 'Delayed consequence';
   $('decision-container').innerHTML = `<div class="consequence-card slice-consequence slice-delayed-effect">
@@ -2366,6 +2417,7 @@ function renderSliceDelayed(effects, dueYear) {
         const metric = METRICS.find((item) => item.id === key);
         return metric ? `<span class="metric-change ${value > 0 ? 'positive' : 'negative'}">${metric.label} ${value > 0 ? '+' : ''}${value}</span>` : '';
       }).join('')}</div>`).join('')}
+    <div class="slice-delayed-crisis-log" aria-live="polite">${esc(sliceDelayedCrisisLog(crisisChanges))}</div>
     <div class="slice-status slice-government">${esc(sliceStatusText())}</div>
     ${renderSliceModel()}
     <button class="continue-button" data-action="slice-continue">Continue →</button>
@@ -2399,9 +2451,9 @@ function enterSliceScene(sceneId) {
       applyEffects(sliceState.metrics, effect.effects);
       sliceState.history.push({ kind: 'delayed', year: effect.dueYear, title: effect.title, effects: { ...effect.effects } });
     }
-    refreshSliceCrises();
+    const crisisChanges = refreshSliceCrises();
     sliceState.pendingSceneId = sceneId;
-    renderSliceDelayed(due, due[0].dueYear);
+    renderSliceDelayed(due, due[0].dueYear, crisisChanges);
     return;
   }
   sliceState.sceneId = sceneId;

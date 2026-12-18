@@ -598,6 +598,102 @@ group('Issue #2 · Political Capital, crises, and fiscal stance');
   ok(sliceState(cuts).fiscalStance === 'Room', 'spending cuts set the fiscal stance to Room');
 }
 
+group('Issue #3 · delayed consequence dossiers');
+{
+  function start(ctx, seed = 19881995) { ctx.w.eval(`startSliceGame(${seed})`); }
+  function state(ctx) { return ctx.w.eval('sliceState'); }
+  function pick(ctx, text) {
+    const button = [...ctx.doc.querySelectorAll('.slice-choice-button')]
+      .find((item) => item.querySelector('.slice-choice-label').textContent.includes(text));
+    if (!button) throw new Error(`no slice choice containing "${text}"`);
+    button.click();
+  }
+  function advance(ctx) {
+    const button = ctx.doc.querySelector('[data-action="slice-continue"]');
+    if (!button) throw new Error('no slice Continue action');
+    button.click();
+  }
+
+  const dossiers = boot();
+  start(dossiers);
+  pick(dossiers, 'Ratify the agreement');
+  const scheduledQueue = dossiers.doc.querySelector('[aria-label="Pending consequence dossiers"]');
+  const scheduledText = scheduledQueue?.textContent ?? '';
+  ok(scheduledQueue?.getAttribute('role') === 'region' &&
+    scheduledQueue.querySelectorAll('.slice-dossier').length === 1 &&
+    /GST and Fiscal Choice.*1991/i.test(scheduledText) && /3 years/i.test(scheduledText),
+    'a scheduled dossier immediately shows its target scene, 1991 trigger, and three-year countdown', scheduledText);
+  advance(dossiers);
+  const meechQueue = dossiers.doc.querySelector('[aria-label="Pending consequence dossiers"]');
+  ok(dossiers.doc.getElementById('current-year').textContent === '1990' &&
+    /1 year/i.test(meechQueue?.textContent ?? ''),
+    'the active 1990 scene shows one year remaining on the dossier');
+  pick(dossiers, 'Let the Accord lapse');
+  advance(dossiers);
+  const arrived = dossiers.doc.querySelector('.slice-delayed-effect');
+  ok(dossiers.doc.getElementById('current-year').textContent === '1991' &&
+    arrived && !dossiers.doc.querySelector('[aria-label="Pending consequence dossiers"]') &&
+    state(dossiers).delayedEffects.length === 0,
+    'the queue countdown advances through 1990 and the dossier disappears when delivered in 1991');
+
+  const capped = boot();
+  start(capped);
+  const injected = '<img src=x onerror=alert(1)> choice dossier';
+  capped.w.eval(`SLICE_SCENES.freeTrade.choices[0].delayed.title = ${JSON.stringify(injected)};`);
+  pick(capped, 'Ratify the agreement');
+  capped.w.eval(`sliceState.delayedEffects.push(...Array.from({ length: 4 }, (_, i) => ({ dueYear: 1991, targetScene: 'gst', title: 'Extra dossier ' + i, text: 'Queued consequence', effects: { economy: 0 } }))); renderSliceScene()`);
+  const visibleQueue = capped.doc.querySelector('[aria-label="Pending consequence dossiers"]');
+  ok(visibleQueue?.querySelectorAll('.slice-dossier').length === 3 &&
+    visibleQueue.textContent.includes('5 pending') &&
+    visibleQueue.textContent.includes(injected) && !visibleQueue.querySelector('img'),
+    'the dossier queue shows at most three items, reports the full pending count, and escapes choice text');
+
+  const threshold = boot();
+  start(threshold);
+  pick(threshold, 'Ratify the agreement');
+  advance(threshold);
+  pick(threshold, 'Let the Accord lapse');
+  threshold.w.eval('sliceState.metrics.sovereign = 35; refreshSliceCrises()');
+  advance(threshold);
+  const delayedLog = threshold.doc.querySelector('.slice-delayed-crisis-log')?.textContent ?? '';
+  ok(state(threshold).metrics.sovereign === 34 &&
+    state(threshold).activeCrises.includes('sovereign') &&
+    /Sovereignty crisis entered below 35\/100/i.test(delayedLog),
+    'delayed delivery logs a crisis transition when an effect crosses the entry threshold', delayedLog);
+
+  function seededRun(seed) {
+    const ctx = boot();
+    start(ctx, seed);
+    const choiceCounts = [];
+    const chooseAndAdvance = (choice) => {
+      choiceCounts.push(ctx.doc.querySelectorAll('.slice-choice-button').length);
+      pick(ctx, choice);
+      advance(ctx);
+    };
+    chooseAndAdvance('Ratify the agreement');
+    choiceCounts.push(ctx.doc.querySelectorAll('.slice-choice-button').length);
+    pick(ctx, 'Push the Accord through'); advance(ctx); advance(ctx);
+    choiceCounts.push(ctx.doc.querySelectorAll('.slice-choice-button').length);
+    pick(ctx, 'Implement the GST'); advance(ctx);
+    choiceCounts.push(ctx.doc.querySelectorAll('.slice-choice-button').length);
+    pick(ctx, 'Campaign on fiscal restraint'); advance(ctx);
+    choiceCounts.push(ctx.doc.querySelectorAll('.slice-choice-button').length);
+    pick(ctx, 'Organize provincial allies'); advance(ctx);
+    choiceCounts.push(ctx.doc.querySelectorAll('.slice-choice-button').length);
+    pick(ctx, 'Accept the NO mandate'); advance(ctx);
+    choiceCounts.push(ctx.doc.querySelectorAll('.slice-choice-button').length);
+    pick(ctx, 'Accept the mandate — renew federalism'); advance(ctx);
+    return { ctx, choiceCounts, state: JSON.stringify(state(ctx)) };
+  }
+  const seed = 246813579;
+  const replayA = seededRun(seed);
+  const replayB = seededRun(seed);
+  ok(replayA.ctx.w.eval('sliceState.seed') === seed && replayA.state === replayB.state &&
+    replayA.choiceCounts.length === 7 && replayA.choiceCounts.every((count) => count >= 2) &&
+    replayA.ctx.doc.querySelector('.slice-ending-title')?.textContent.includes('NO'),
+    'a non-default seeded seven-choice playthrough replays identically with valid continuations and at least two choices per scene');
+}
+
 console.log(`\n${'─'.repeat(60)}`);
 console.log(`${pass} passed, ${fails.length} failed`);
 if (fails.length) { fails.forEach((f) => console.log(`  ✗ ${f}`)); process.exit(1); }
