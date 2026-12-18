@@ -34,7 +34,7 @@ hand. Change `index.html`, then run `npm run docs`.
 
 ```bash
 npm install       # jsdom, for the DOM tests
-npm test          # 60 integration checks, driving the real page
+npm test          # 74 integration checks, driving the real page
 npm run balance   # exhaustive balance report
 npm run check     # everything, exits nonzero on regression — use this in CI
 npm run docs      # regenerate the derived files
@@ -51,6 +51,30 @@ Quebec referendum. The 1995 NO and YES routes have different 1996 endpoints.
 The YES route intentionally stops at the opening of sovereignty negotiations;
 it does not model the detailed settlement pack. This prototype is separate from
 the original 1968–2030 V1 mode and does not retrofit its linear decision list.
+
+### Political Capital, crises, and fiscal stance
+
+The slice adds a small Political Capital balance: it starts at **3**, ranges from
+0 to 5, and pays for marked agreements and coordination. The 1988 managed-trade
+safeguards and 1991 provincial GST harmonization each cost 3. Recover **+1 after
+each accepted choice**, up to 5; recovery pauses while any crisis is active. So
+spending on the 1988 safeguards leaves too little for GST harmonization in 1991,
+while choosing ratification and saving the capital makes the later option
+available. The GST option explains its required and available balance when it
+cannot be afforded, and direct unaffordable calls have no effect.
+
+Unity, Economy, Rights & Liberties, Environment, Sovereignty, and Social
+Protection enter crisis below **35/100**; a crisis clears only at **40/100**.
+Each score shows its entry and recovery thresholds and any active crisis. The
+consequence log states when a crisis starts or clears and whether Political
+Capital recovery was paused. Approval is not part of the crisis set.
+
+Fiscal Stance is one of **Tight**, **Room**, or **Crunch**—not a separate
+financial dashboard. Tight is the default; the GST and provincial harmonization
+set Room, as do spending cuts (which narrow the deficit), while the hidden
+manufacturers’ tax keeps Tight. Room means more flexibility to respond; Tight
+means less room for new commitments. An Economy crisis overlays Crunch; when
+Economy recovers to 40, the authored Tight or Room stance returns.
 
 ### The tooling
 

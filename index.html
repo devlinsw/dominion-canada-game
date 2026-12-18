@@ -752,6 +752,41 @@ body::before {
   font-size: 0.7rem;
   line-height: 1.7;
 }
+.slice-resources {
+  display: grid; gap: 0.25rem; margin: 0 0 0.8rem; padding: 0.8rem 0.9rem;
+  border: 1px solid rgba(233,196,106,0.28); background: rgba(233,196,106,0.06);
+  color: rgba(255,255,255,0.68); font-size: 0.72rem; line-height: 1.55;
+}
+.slice-resources strong { color: #e9c46a; font-family: 'Space Mono', monospace; font-size: 0.78rem; }
+.slice-metrics {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+.slice-metric {
+  padding: 0.55rem 0.65rem; border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.025); color: rgba(255,255,255,0.7);
+}
+.slice-metric.crisis-active { border-color: rgba(214,40,40,0.6); background: rgba(214,40,40,0.1); }
+.slice-metric-heading { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.72rem; }
+.slice-metric-heading strong { font-family: 'Space Mono', monospace; color: rgba(255,255,255,0.9); }
+.slice-metric-track { height: 4px; margin: 0.35rem 0; overflow: hidden; background: rgba(255,255,255,0.1); }
+.slice-metric-track span { display: block; height: 100%; }
+.slice-metric small { display: block; color: rgba(255,255,255,0.48); font-size: 0.6rem; line-height: 1.4; }
+.slice-metric.crisis-active small { color: #ff9292; }
+.slice-choice-cost {
+  display: block; margin-top: 0.45rem; color: #e9c46a;
+  font-family: 'Space Mono', monospace; font-size: 0.61rem; line-height: 1.5;
+}
+.slice-choice-button:disabled { cursor: not-allowed; opacity: 0.55; }
+.slice-choice-button:disabled:hover { border-color: rgba(255,255,255,0.12); transform: none; }
+.slice-resource-log {
+  margin: 0.8rem 0; padding: 0.7rem 0.85rem; border-left: 2px solid #e9c46a;
+  background: rgba(233,196,106,0.06); color: rgba(255,255,255,0.72);
+  font-size: 0.72rem; line-height: 1.6;
+}
+@media (max-width: 600px) {
+  .slice-metrics { grid-template-columns: 1fr; }
+}
 
 .slice-ending-title { color: var(--teal-glow); }
 
@@ -1641,7 +1676,7 @@ const SLICE_SCENES = {
       },
       {
         label: 'Renegotiate with safeguards',
-        desc: 'Accept managed trade while protecting more provincial and cultural policy room.',
+        desc: 'Pay Political Capital for managed trade while protecting more provincial and cultural policy room.', politicalCost: 3,
         effects: { economy: 2, unity: 2, approval: 1 }, set: { tradePosture: 'managed' },
         delayed: { dueYear: 1991, title: 'Managed-trade adjustment', effects: { economy: 1, unity: 1 }, text: 'Three years later, a slower export adjustment arrives with the provincial safeguards still in place.' },
         next: 'meech', consequence: 'A safeguarded agreement takes effect. Its slower gains leave room for later federal-provincial coordination.'
@@ -1668,9 +1703,9 @@ const SLICE_SCENES = {
     year: 1991, title: 'The GST and Fiscal Choice',
     context: 'Deficits are rising and the federal government needs revenue. Choose how visible the tax burden should be and how much spending to protect.',
     choices: [
-      { label: 'Implement the GST', desc: 'A visible 7% tax. Unpopular now, but it supports federal revenues.', effects: { economy: 5, approval: -10, social: 2 }, set: { fiscalStance: 'gst' }, next: 'election', consequence: 'The 7% GST takes effect in 1991. Revenue improves, but the tax is visible on every receipt.' },
-      { label: 'Use a hidden manufacturers’ tax', desc: 'Raise less revenue through a less visible production-stage tax.', effects: { economy: 2, approval: 2, social: 1 }, set: { fiscalStance: 'manufacturer-tax' }, next: 'election', consequence: 'The tax is less visible but raises less revenue. The fiscal pressure remains.' },
-      { label: 'Cut spending instead', desc: 'Avoid a new tax and reduce federal programs and transfers.', effects: { economy: 3, approval: 1, social: -6 }, set: { fiscalStance: 'spending-cuts' }, next: 'election', consequence: 'Spending falls and the short-term deficit narrows, with a direct cost to services.' }
+      { label: 'Implement the GST', desc: 'A visible 7% tax. Unpopular now, but it supports federal revenues and creates more fiscal room.', effects: { economy: 5, approval: -10, social: 2 }, set: { fiscalStance: 'Room' }, next: 'election', consequence: 'The 7% GST takes effect in 1991. Revenue improves, but the tax is visible on every receipt.' },
+      { label: 'Use a hidden manufacturers’ tax', desc: 'Raise less revenue through a less visible production-stage tax.', effects: { economy: 2, approval: 2, social: 1 }, set: { fiscalStance: 'Tight' }, next: 'election', consequence: 'The tax is less visible but raises less revenue. The fiscal pressure remains.' },
+      { label: 'Cut spending instead', desc: 'Avoid a new tax and reduce federal programs and transfers; the narrower deficit leaves more room later.', effects: { economy: 3, approval: 1, social: -6 }, set: { fiscalStance: 'Room' }, next: 'election', consequence: 'Spending falls and the short-term deficit narrows, with a direct cost to services.' }
     ]
   },
   election: {
@@ -1709,7 +1744,7 @@ const SLICE_SCENES = {
     year: 1996, title: 'YES — Sovereignty Mandate',
     context: 'The YES result begins a branch-specific endpoint. This small prototype ends at the opening of the process; the detailed negotiation pack is deliberately out of scope.',
     choices: [
-      { label: 'Accept the mandate — open negotiations', desc: 'Recognize the result and begin a negotiated process.', effects: { rights: 2, unity: -2 }, ending: 'YES — Sovereignty negotiations open; settlement remains unresolved.' },
+      { label: 'Accept the mandate — open negotiations', desc: 'Begin talks and reopen federal channels to reduce the immediate unity crisis.', effects: { rights: 2, unity: 6 }, consequence: 'Opening talks raises Unity from 34 to the 40-point recovery threshold; the active Unity crisis clears.', ending: 'YES — Sovereignty negotiations open; settlement remains unresolved.' },
       { label: 'Accept the mandate — seek a negotiated pause', desc: 'Acknowledge the result while asking both governments to pause for talks.', effects: { rights: 1, unity: -1 }, ending: 'YES — The sovereignty mandate is acknowledged; negotiations are paused.' }
     ]
   }
@@ -1717,6 +1752,9 @@ const SLICE_SCENES = {
 
 const SAVE_KEY = 'dominion.save.v1';
 const SCORE_METRICS = ['unity', 'economy', 'rights', 'enviro', 'sovereign', 'social'];
+const POLITICAL_CAPITAL_MAX = 5;
+const SLICE_CRISIS_ENTER = 35;
+const SLICE_CRISIS_CLEAR = 40;
 const START_METRICS = () => ({ unity: 50, economy: 50, rights: 50, enviro: 50, sovereign: 50, social: 50, approval: 50 });
 
 // ═══════════════════════════════════════════════════════════════
@@ -2134,14 +2172,76 @@ async function shareResult() {
 // ── Stateful 1988–1999 prototype slice ────────────────────────────────
 function sliceChoicesFor(sceneId) {
   const choices = SLICE_SCENES[sceneId].choices;
-  if (sceneId !== 'gst' || sliceState.tradePosture !== 'managed') return choices;
+  const hasSafeguards = sliceState.tradePosture === 'managed';
+  if (sceneId !== 'gst' || (!hasSafeguards && sliceState.politicalCapital < 3)) return choices;
   return [...choices.slice(0, 2), {
     label: 'Harmonize GST with provinces',
-    desc: 'Unlocked by the 1988 managed-trade safeguards. Share administration for a smaller approval cost.',
-    effects: { economy: 4, approval: -5, social: 2 },
-    set: { fiscalStance: 'harmonized-gst' }, next: 'election',
-    consequence: 'The GST is coordinated with provinces under the safeguards negotiated in 1988. The fiscal cost is lower, and service coordination improves.'
+    desc: hasSafeguards
+      ? 'Unlocked by the 1988 managed-trade safeguards. Spend 3 Political Capital to coordinate tax administration and support shared services.'
+      : 'Available because you saved at least 3 Political Capital. Spend 3 to negotiate provincial tax coordination and support shared services.',
+    politicalCost: 3, effects: { economy: 4, approval: -5, social: 2 },
+    set: { fiscalStance: 'Room' }, next: 'election',
+    consequence: hasSafeguards
+      ? 'The GST is coordinated with provinces under the safeguards negotiated in 1988. The fiscal cost is lower, and service coordination improves.'
+      : 'You use saved Political Capital to coordinate the GST with provinces. The fiscal cost is lower, and service coordination improves.'
   }, choices[2]];
+}
+
+function refreshSliceCrises() {
+  const previouslyActive = new Set(sliceState.activeCrises || []);
+  const activeCrises = SCORE_METRICS.filter((metric) => {
+    const score = sliceState.metrics[metric];
+    return previouslyActive.has(metric) ? score < SLICE_CRISIS_CLEAR : score < SLICE_CRISIS_ENTER;
+  });
+  const entered = activeCrises.filter((metric) => !previouslyActive.has(metric));
+  const cleared = [...previouslyActive].filter((metric) => !activeCrises.includes(metric));
+  sliceState.activeCrises = activeCrises;
+  sliceState.fiscalStance = activeCrises.includes('economy')
+    ? 'Crunch'
+    : sliceState.authoredFiscalStance;
+  return { entered, cleared, active: [...activeCrises] };
+}
+
+function fiscalStanceDescription() {
+  if (sliceState.fiscalStance === 'Crunch')
+    return 'Economy crisis active; fiscal room is constrained until Economy reaches 40/100.';
+  if (sliceState.fiscalStance === 'Room')
+    return 'Revenue choices or narrower spending leave more room to respond.';
+  return 'Deficit pressure leaves less room for new commitments.';
+}
+
+function renderSliceResources() {
+  const crisisNames = sliceState.activeCrises.map((key) => METRICS.find((metric) => metric.id === key)?.label ?? key);
+  const recovery = crisisNames.length
+    ? `Recovery is paused while ${crisisNames.join(', ')} crisis${crisisNames.length > 1 ? 'es' : ''} remain active; clear each at 40/100.`
+    : 'Recover +1 after each accepted choice, up to 5; no crisis is currently suspending recovery.';
+  return `<div class="slice-resources" aria-label="Political Capital balance and recovery">
+    <strong>Political Capital ${sliceState.politicalCapital}/${POLITICAL_CAPITAL_MAX}</strong>
+    <span>Political Capital buys specially marked agreements and coordination.</span>
+    <span>${recovery}</span>
+  </div>`;
+}
+
+function renderSliceMetrics() {
+  return `<section class="slice-metrics" aria-label="Six score metrics and crisis thresholds">
+    ${SCORE_METRICS.map((key) => {
+      const metric = METRICS.find((item) => item.id === key);
+      const score = Math.round(sliceState.metrics[key]);
+      const active = sliceState.activeCrises.includes(key);
+      const stateText = active
+        ? `Crisis below ${SLICE_CRISIS_ENTER}/100 · active; clears at ${SLICE_CRISIS_CLEAR}/100`
+        : `Crisis below ${SLICE_CRISIS_ENTER}/100; clear at ${SLICE_CRISIS_CLEAR}/100`;
+      return `<div class="slice-metric${active ? ' crisis-active' : ''}" data-metric="${key}">
+        <div class="slice-metric-heading"><span>${metric.label}</span><strong>${score}/100</strong></div>
+        <div class="slice-metric-track" role="meter" aria-label="${metric.label}" aria-valuenow="${score}" aria-valuemin="0" aria-valuemax="100"><span style="width:${score}%;background:${metric.color}"></span></div>
+        <small>${stateText}</small>
+      </div>`;
+    }).join('')}
+  </section>`;
+}
+
+function renderSliceModel() {
+  return `${renderSliceResources()}${renderSliceMetrics()}`;
 }
 
 function sliceContext(sceneId, scene) {
@@ -2158,7 +2258,7 @@ function sliceStatusText() {
     ? `${sliceState.governmentParty} government`
     : `${sliceState.governmentParty} government · your ${sliceState.playerParty} party is in opposition`;
   const trade = sliceState.tradePosture ? `Trade posture: ${sliceState.tradePosture}.` : '';
-  const fiscal = sliceState.fiscalStance ? `Fiscal choice: ${sliceState.fiscalStance}.` : '';
+  const fiscal = `Fiscal stance: ${sliceState.fiscalStance}. ${fiscalStanceDescription()}`;
   return `${government}. ${trade} ${fiscal}`.trim();
 }
 
@@ -2176,8 +2276,8 @@ function renderSliceScene() {
   const scene = SLICE_SCENES[sceneId];
   if (!scene) { renderSliceEnding(); return; }
   const choices = sliceChoicesFor(sceneId);
-  const locked = sceneId === 'gst' && sliceState.tradePosture !== 'managed'
-    ? '<div class="slice-status slice-locked-option">Locked option: Harmonize GST with provinces — requires 1988 managed-trade safeguards.</div>'
+  const locked = sceneId === 'gst' && sliceState.tradePosture !== 'managed' && sliceState.politicalCapital < 3
+    ? `<div class="slice-status slice-locked-option">Unavailable option: Harmonize GST with provinces requires 1988 managed-trade safeguards or 3 Political Capital; you have ${sliceState.politicalCapital}/${POLITICAL_CAPITAL_MAX}.</div>`
     : '';
   $('current-year').textContent = String(scene.year);
   $('term-info').textContent = sliceState.status === 'opposition' ? 'Your party · Opposition' : 'Progressive Conservative Government';
@@ -2187,18 +2287,45 @@ function renderSliceScene() {
     <h2 class="decision-title slice-title">${esc(scene.title)}</h2>
     <div class="decision-context slice-context">${esc(sliceContext(sceneId, scene))}</div>
     <div class="slice-status slice-government">${esc(sliceStatusText())}</div>
+    ${renderSliceModel()}
     ${locked}
-    ${choices.map((choice, index) => `<button class="choice-button slice-choice-button" data-action="slice-choose" data-idx="${index}">
-      <span class="choice-key" aria-hidden="true">${index + 1}</span>
-      <span class="choice-label slice-choice-label">${esc(choice.label)}</span>
-      <span class="choice-desc">${esc(choice.desc)}</span>
-    </button>`).join('')}
+    ${choices.map((choice, index) => {
+      const cost = choice.politicalCost || 0;
+      const affordable = sliceState.politicalCapital >= cost;
+      const costText = cost
+        ? `Cost: ${cost} Political Capital · ${affordable
+          ? `Available: ${sliceState.politicalCapital}/${POLITICAL_CAPITAL_MAX}`
+          : `Unavailable: requires ${cost} Political Capital; ${sliceState.politicalCapital} available`}`
+        : 'Cost: 0 Political Capital';
+      return `<button class="choice-button slice-choice-button" data-action="slice-choose" data-idx="${index}"${affordable ? '' : ' disabled aria-disabled="true"'}>
+        <span class="choice-key" aria-hidden="true">${index + 1}</span>
+        <span class="choice-label slice-choice-label">${esc(choice.label)}</span>
+        <span class="choice-desc">${esc(choice.desc)}</span>
+        <span class="slice-choice-cost">${costText}</span>
+      </button>`;
+    }).join('')}
   </div>`;
   updateSliceProgress();
   focusFirstChoice();
 }
 
-function renderSliceConsequence(scene, choice) {
+function sliceCapitalLog(record) {
+  const entered = record.crisisChanges.entered
+    .map((key) => `${METRICS.find((metric) => metric.id === key).label} crisis entered below ${SLICE_CRISIS_ENTER}/100.`);
+  const cleared = record.crisisChanges.cleared
+    .map((key) => `${METRICS.find((metric) => metric.id === key).label} crisis cleared at ${SLICE_CRISIS_CLEAR}/100.`);
+  const activeNames = record.activeCrises
+    .map((key) => `${METRICS.find((metric) => metric.id === key).label} crisis`);
+  const crisis = record.recoveryPaused
+    ? `Political Capital recovery paused while ${activeNames.join(', ')} ${activeNames.length === 1 ? 'is' : 'are'} active.`
+    : record.crisisChanges.cleared.length
+      ? 'Political Capital recovery resumes now that no crisis remains active.'
+      : 'No crisis is active, so normal Political Capital recovery applies.';
+  const capital = `Political Capital spent ${record.spent}; recovered ${record.recovered} (${record.balance}/${POLITICAL_CAPITAL_MAX}).`;
+  return [...entered, ...cleared, crisis, capital].join(' ');
+}
+
+function renderSliceConsequence(scene, choice, ledger) {
   const changes = Object.entries(choice.effects || {}).filter(([, value]) => value !== 0)
     .map(([key, value]) => {
       const metric = METRICS.find((item) => item.id === key);
@@ -2208,8 +2335,11 @@ function renderSliceConsequence(scene, choice) {
   $('term-info').textContent = sliceState.status === 'opposition' ? 'Your party · Opposition' : 'Stateful prototype';
   $('decision-container').innerHTML = `<div class="consequence-card slice-consequence">
     <div class="decision-year">${scene.year}</div>
-    <div class="consequence-text">${esc(choice.consequence)}</div>
+    <div class="consequence-text">${esc(choice.consequence || choice.ending || '')}</div>
     <div class="metric-changes" aria-live="polite">${changes}</div>
+    <div class="slice-resource-log" aria-live="polite">${esc(sliceCapitalLog(ledger))}</div>
+    <div class="slice-status slice-government">${esc(sliceStatusText())}</div>
+    ${renderSliceModel()}
     <button class="continue-button" data-action="slice-continue">Continue →</button>
   </div>`;
   updateSliceProgress();
@@ -2226,6 +2356,8 @@ function renderSliceDelayed(effects, dueYear) {
         const metric = METRICS.find((item) => item.id === key);
         return metric ? `<span class="metric-change ${value > 0 ? 'positive' : 'negative'}">${metric.label} ${value > 0 ? '+' : ''}${value}</span>` : '';
       }).join('')}</div>`).join('')}
+    <div class="slice-status slice-government">${esc(sliceStatusText())}</div>
+    ${renderSliceModel()}
     <button class="continue-button" data-action="slice-continue">Continue →</button>
   </div>`;
   updateSliceProgress(`Delayed effect · ${dueYear}`);
@@ -2257,6 +2389,7 @@ function enterSliceScene(sceneId) {
       applyEffects(sliceState.metrics, effect.effects);
       sliceState.history.push({ kind: 'delayed', year: effect.dueYear, title: effect.title, effects: { ...effect.effects } });
     }
+    refreshSliceCrises();
     sliceState.pendingSceneId = sceneId;
     renderSliceDelayed(due, due[0].dueYear);
     return;
@@ -2271,11 +2404,32 @@ function chooseSliceOption(index) {
   const scene = SLICE_SCENES[sceneId];
   const choice = scene && sliceChoicesFor(sceneId)[index];
   if (!scene || !choice) return;
+  const cost = choice.politicalCost ?? 0;
+  if (!Number.isInteger(cost) || cost < 0 || sliceState.politicalCapital < cost) return;
+
+  sliceState.politicalCapital -= cost;
   applyEffects(sliceState.metrics, choice.effects || {});
   Object.assign(sliceState, choice.set || {});
+  if (choice.set?.fiscalStance) sliceState.authoredFiscalStance = choice.set.fiscalStance;
   if (choice.delayed) sliceState.delayedEffects.push({ ...choice.delayed, effects: { ...choice.delayed.effects } });
-  sliceState.choiceHistory.push({ year: scene.year, scene: sceneId, label: choice.label, effects: { ...(choice.effects || {}) } });
-  sliceState.history.push({ kind: 'choice', year: scene.year, scene: sceneId, title: scene.title, action: choice.label, effects: { ...(choice.effects || {}) } });
+  const crisisChanges = refreshSliceCrises();
+  const recoveryPaused = sliceState.activeCrises.length > 0;
+  const recovered = recoveryPaused
+    ? 0
+    : Math.min(1, POLITICAL_CAPITAL_MAX - sliceState.politicalCapital);
+  sliceState.politicalCapital += recovered;
+  const ledger = {
+    spent: cost, recovered, balance: sliceState.politicalCapital, recoveryPaused,
+    activeCrises: [...sliceState.activeCrises], crisisChanges
+  };
+  sliceState.choiceHistory.push({
+    year: scene.year, scene: sceneId, label: choice.label,
+    effects: { ...(choice.effects || {}) }, politicalCapital: { ...ledger }
+  });
+  sliceState.history.push({
+    kind: 'choice', year: scene.year, scene: sceneId, title: scene.title, action: choice.label,
+    effects: { ...(choice.effects || {}) }, politicalCapital: { ...ledger }
+  });
   if (sceneId === 'election') {
     sliceState.electionOutcome = 'defeat';
     sliceState.governmentParty = 'Liberal';
@@ -2283,7 +2437,7 @@ function chooseSliceOption(index) {
   }
   if (choice.ending) sliceState.pendingEnding = choice.ending;
   else sliceState.pendingSceneId = choice.next;
-  renderSliceConsequence(scene, choice);
+  renderSliceConsequence(scene, choice, ledger);
 }
 
 function continueSlice() {
@@ -2304,9 +2458,11 @@ function startSliceGame(seed = 19881995) {
     seed: value, metrics: START_METRICS(), sceneId: 'freeTrade', pendingSceneId: null, pendingEnding: null,
     delayedEffects: [], history: [], choiceHistory: [], playerParty: 'Progressive Conservative',
     governmentParty: 'Progressive Conservative', status: 'government', tradePosture: null,
-    constitutionalSettlement: 'none', fiscalStance: null, oppositionAction: null,
+    constitutionalSettlement: 'none', authoredFiscalStance: 'Tight', fiscalStance: 'Tight', oppositionAction: null,
+    politicalCapital: 3, activeCrises: [],
     referendumOutcome: null, quebecStatus: 'federal', electionOutcome: null, ending: null, completed: false
   };
+  refreshSliceCrises();
   showScreen('game-screen');
   $('metrics-bar').hidden = true;
   renderSliceScene();

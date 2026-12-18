@@ -320,8 +320,8 @@ group('Issue #1 · stateful 1988–1999 vertical slice');
     launchSlice(continental);
     const otherPath = playToGST(continental, 'Ratify the agreement');
     ok(managedPath.choices.some((label) => label.includes('Harmonize GST')) &&
-      !otherPath.choices.some((label) => label.includes('Harmonize GST')),
-      'an earlier free-trade choice changes a later GST option visibly');
+      otherPath.choices.some((label) => label.includes('Harmonize GST')),
+      'managed safeguards or saved Political Capital make GST harmonization visibly available');
     ok(Boolean(managedPath.delayedText) &&
       sliceState(managed).history.some((entry) => entry.kind === 'delayed' && entry.year === 1991) &&
       sliceState(managed).delayedEffects.length === 0,
@@ -403,6 +403,143 @@ group('Issue #1 · stateful 1988–1999 vertical slice');
       'starting regular V1 play restores its progress-bar accessible label',
       savedV1.doc.getElementById('progress-track').getAttribute('aria-label'));
   }
+}
+
+group('Issue #2 · Political Capital, crises, and fiscal stance');
+{
+  function startSlice(ctx) { click(ctx.doc, '[data-action="start-slice"]'); }
+  function title(ctx) { return ctx.doc.querySelector('.slice-title')?.textContent ?? ''; }
+  function pick(ctx, text) {
+    const button = [...ctx.doc.querySelectorAll('.slice-choice-button')]
+      .find((item) => item.querySelector('.slice-choice-label').textContent.includes(text));
+    if (!button) throw new Error(`no slice choice containing "${text}"`);
+    button.click();
+    return button;
+  }
+  function advance(ctx) {
+    const button = ctx.doc.querySelector('[data-action="slice-continue"]');
+    if (!button) throw new Error('no slice Continue action');
+    button.click();
+  }
+  function reachGST(ctx, tradeChoice = 'Renegotiate with safeguards') {
+    startSlice(ctx);
+    pick(ctx, tradeChoice); advance(ctx);
+    pick(ctx, 'Let the Accord lapse'); advance(ctx); advance(ctx);
+    if (!title(ctx).includes('GST')) throw new Error('did not reach the GST scene');
+  }
+  function reachReferendum(ctx) {
+    startSlice(ctx);
+    pick(ctx, 'Ratify the agreement'); advance(ctx);
+    pick(ctx, 'Let the Accord lapse'); advance(ctx); advance(ctx);
+    pick(ctx, 'Implement the GST'); advance(ctx);
+    pick(ctx, 'Campaign on fiscal restraint'); advance(ctx);
+    pick(ctx, 'Publish a fiscal critique'); advance(ctx);
+    if (!title(ctx).includes('Referendum')) throw new Error('did not reach the referendum scene');
+  }
+  function sliceState(ctx) { return ctx.w.eval('sliceState'); }
+
+  const opening = boot();
+  startSlice(opening);
+  ok(sliceState(opening).politicalCapital === 3 &&
+    opening.doc.querySelector('.slice-resources')?.textContent.includes('3/5') &&
+    opening.doc.querySelector('.slice-resources')?.textContent.match(/Political Capital buys/i) &&
+    opening.doc.querySelector('.slice-resources')?.textContent.match(/recover.*1/i),
+    'the slice explains its 0–5 Political Capital balance, costs, and recovery rule');
+  ok(opening.doc.querySelectorAll('.slice-metric').length === 6 &&
+    [...opening.doc.querySelectorAll('.slice-metric')].every((node) => /crisis below 35/i.test(node.textContent)) &&
+    ![...opening.doc.querySelectorAll('.slice-metric')].some((node) => /approval/i.test(node.textContent)),
+    'the slice shows all six crisis thresholds without adding approval to the crisis set');
+  ok(sliceState(opening).fiscalStance === 'Tight' &&
+    opening.doc.querySelector('.slice-government')?.textContent.includes('Tight'),
+    'the default fiscal stance is Tight and its meaning is shown');
+
+  const spendNow = boot();
+  startSlice(spendNow);
+  pick(spendNow, 'Renegotiate with safeguards');
+  const spent = sliceState(spendNow);
+  ok(spent.politicalCapital === 1 && spent.history.at(-1).politicalCapital.spent === 3 &&
+    spent.history.at(-1).politicalCapital.recovered === 1 &&
+    spendNow.doc.querySelector('.slice-consequence')?.textContent.match(/spent 3.*recovered 1/i),
+    'the 1988 safeguards cost 3, then recover 1, with the transaction logged');
+  advance(spendNow);
+  pick(spendNow, 'Let the Accord lapse'); advance(spendNow); advance(spendNow);
+  const locked = [...spendNow.doc.querySelectorAll('.slice-choice-button')]
+    .find((button) => button.textContent.includes('Harmonize GST'));
+  const lockedText = locked?.textContent ?? '';
+  const beforeUnpayable = JSON.stringify(sliceState(spendNow));
+  spendNow.w.eval('chooseSliceOption(2)');
+  ok(locked?.disabled === true && /requires 3.*2 available/i.test(lockedText) &&
+    JSON.stringify(sliceState(spendNow)) === beforeUnpayable,
+    'the GST option is clearly disabled when unaffordable and direct calls have no effects');
+
+  const saveForGST = boot();
+  reachGST(saveForGST, 'Ratify the agreement');
+  const harmonize = [...saveForGST.doc.querySelectorAll('.slice-choice-button')]
+    .find((button) => button.textContent.includes('Harmonize GST'));
+  ok(sliceState(saveForGST).politicalCapital === 5 && harmonize?.disabled === false &&
+    /cost: 3 political capital/i.test(harmonize?.textContent ?? ''),
+    'saving Political Capital leaves the harmonized GST available later');
+  harmonize?.click();
+  ok(sliceState(saveForGST).politicalCapital === 3 && sliceState(saveForGST).fiscalStance === 'Room',
+    'the affordable harmonized GST spends 3 and authors Room stance');
+
+  const thresholds = boot();
+  startSlice(thresholds);
+  const allSix = ['unity', 'economy', 'rights', 'enviro', 'sovereign', 'social'];
+  let thresholdBehavior = true;
+  for (const metric of allSix) {
+    thresholds.w.eval(`sliceState.metrics.${metric} = 34; try { refreshSliceCrises(); } catch {}`);
+    thresholdBehavior &&= sliceState(thresholds).activeCrises?.includes(metric) === true;
+    thresholds.w.eval(`sliceState.metrics.${metric} = 35; try { refreshSliceCrises(); } catch {}`);
+    thresholdBehavior &&= sliceState(thresholds).activeCrises?.includes(metric) === true;
+    thresholds.w.eval(`sliceState.metrics.${metric} = 39; try { refreshSliceCrises(); } catch {}`);
+    thresholdBehavior &&= sliceState(thresholds).activeCrises?.includes(metric) === true;
+    thresholds.w.eval(`sliceState.metrics.${metric} = 40; try { refreshSliceCrises(); } catch {}`);
+    thresholdBehavior &&= sliceState(thresholds).activeCrises?.includes(metric) === false;
+  }
+  ok(thresholdBehavior, 'all six metrics enter crisis below 35 and clear only at 40');
+
+  const crisisRun = boot();
+  reachReferendum(crisisRun);
+  sliceState(crisisRun).politicalCapital = 4;
+  pick(crisisRun, 'Accept the YES mandate');
+  const crisisLog = crisisRun.doc.querySelector('.slice-consequence')?.textContent ?? '';
+  const unityCrisisCard = crisisRun.doc.querySelector('.slice-metric[data-metric="unity"]');
+  ok(sliceState(crisisRun).metrics.unity === 34 && sliceState(crisisRun).activeCrises?.includes('unity') === true &&
+    unityCrisisCard?.classList.contains('crisis-active') === true && /active; clears at 40/i.test(unityCrisisCard.textContent) &&
+    sliceState(crisisRun).politicalCapital === 4 && /recovery paused.*Unity crisis/i.test(crisisLog),
+    'a reachable YES path enters a visible Unity crisis and suspends Political Capital recovery');
+  advance(crisisRun);
+  pick(crisisRun, 'open negotiations');
+  const recoveryLog = crisisRun.doc.querySelector('.slice-consequence')?.textContent ?? '';
+  const recoveredUnityCard = crisisRun.doc.querySelector('.slice-metric[data-metric="unity"]');
+  ok(sliceState(crisisRun).metrics.unity === 40 && !sliceState(crisisRun).activeCrises.includes('unity') &&
+    !recoveredUnityCard?.classList.contains('crisis-active') && sliceState(crisisRun).politicalCapital === 5 &&
+    /Unity crisis cleared.*recovered 1/i.test(recoveryLog),
+    'the reachable Unity crisis clears visibly at 40 and Political Capital recovery resumes');
+
+  const fiscal = boot();
+  reachGST(fiscal, 'Ratify the agreement');
+  pick(fiscal, 'Use a hidden manufacturers’ tax');
+  ok(sliceState(fiscal).fiscalStance === 'Tight', 'the manufacturers’ tax keeps the fiscal stance Tight');
+  const crunch = boot();
+  reachGST(crunch, 'Ratify the agreement');
+  pick(crunch, 'Implement the GST');
+  ok(sliceState(crunch).fiscalStance === 'Room', 'the GST sets the fiscal stance to Room');
+  crunch.w.eval('sliceState.metrics.economy = 34; try { refreshSliceCrises(); } catch {} renderSliceScene()');
+  const crunchText = crunch.doc.querySelector('.slice-government')?.textContent ?? '';
+  crunch.w.eval('sliceState.metrics.economy = 39; try { refreshSliceCrises(); } catch {} renderSliceScene()');
+  const hysteresisText = crunch.doc.querySelector('.slice-government')?.textContent ?? '';
+  crunch.w.eval('sliceState.metrics.economy = 40; try { refreshSliceCrises(); } catch {} renderSliceScene()');
+  const roomText = crunch.doc.querySelector('.slice-government')?.textContent ?? '';
+  ok(sliceState(crunch).fiscalStance === 'Room' && crunchText.includes('Crunch') &&
+    hysteresisText.includes('Crunch') && roomText.includes('Fiscal stance: Room') &&
+    !sliceState(crunch).activeCrises?.includes('economy'),
+    'an Economy crisis displays Crunch through 39, then returns to authored Room at 40');
+  const cuts = boot();
+  reachGST(cuts, 'Ratify the agreement');
+  pick(cuts, 'Cut spending instead');
+  ok(sliceState(cuts).fiscalStance === 'Room', 'spending cuts set the fiscal stance to Room');
 }
 
 console.log(`\n${'─'.repeat(60)}`);
