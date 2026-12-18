@@ -34,7 +34,7 @@ hand. Change `index.html`, then run `npm run docs`.
 
 ```bash
 npm install       # jsdom, for the DOM tests
-npm test          # 81 integration checks, driving the real page
+npm test          # 87 integration checks, driving the real page
 npm run balance   # exhaustive balance report
 npm run check     # everything, exits nonzero on regression — use this in CI
 npm run docs      # regenerate the derived files
