@@ -1691,7 +1691,7 @@ const SLICE_SCENES = {
   },
   referendum: {
     year: 1995, title: 'The Quebec Referendum',
-    context: 'Quebec votes on sovereignty. Choose the federal response to the result that will shape the next scene.',
+    context: 'Quebec votes on sovereignty. In this prototype, choose which referendum outcome to explore: NO (remain in Canada) or YES (sovereignty). The vote itself is determined by Quebec.',
     choices: [
       { label: 'Accept the NO mandate', desc: 'Quebec votes to remain in Canada; begin a federal renewal process.', effects: { unity: 7, approval: 2 }, set: { referendumOutcome: 'NO', quebecStatus: 'federal' }, next: 'noResolution', consequence: 'The NO side wins. Canada remains united, but the result calls for a response beyond returning to business as usual.' },
       { label: 'Accept the YES mandate', desc: 'Quebec votes for sovereignty; recognize the mandate and open negotiations.', effects: { unity: -12, approval: 1 }, set: { referendumOutcome: 'YES', quebecStatus: 'sovereignty-negotiations' }, next: 'yesResolution', consequence: 'The YES side wins. A sovereignty mandate opens a new political process; this prototype stops before settlement details.' }
@@ -1875,6 +1875,7 @@ function renderProgress() {
   const i = Math.min(state.currentDecision, n);
   $('progress-fill').style.width = `${(i / n) * 100}%`;
   $('progress-label').textContent = `Decision ${Math.min(i + 1, n)} of ${n}`;
+  $('progress-track').setAttribute('aria-label', 'Progress through the century');
   $('progress-track').setAttribute('aria-valuenow', String(i));
   $('progress-track').setAttribute('aria-valuemax', String(n));
 }
@@ -2146,9 +2147,9 @@ function sliceChoicesFor(sceneId) {
 function sliceContext(sceneId, scene) {
   if (sceneId !== 'referendum') return scene.context;
   if (sliceState.oppositionAction === 'provincial-allies')
-    return 'Your 1994 work with provincial allies gives the federal side an organized case for renewed federalism. Quebec votes on sovereignty; choose the response to the result.';
+    return 'Your 1994 work with provincial allies gives the federal side an organized case for renewed federalism. Quebec votes on sovereignty. In this prototype, choose which referendum outcome to explore: NO (remain in Canada) or YES (sovereignty). The vote itself is determined by Quebec.';
   if (sliceState.oppositionAction === 'fiscal-critique')
-    return 'Your 1994 fiscal critique made the transfer cuts a national issue. Quebec votes on sovereignty; choose the response to the result.';
+    return 'Your 1994 fiscal critique made the transfer cuts a national issue. Quebec votes on sovereignty. In this prototype, choose which referendum outcome to explore: NO (remain in Canada) or YES (sovereignty). The vote itself is determined by Quebec.';
   return scene.context;
 }
 
@@ -2165,6 +2166,7 @@ function updateSliceProgress(label) {
   const done = sliceState.choiceHistory.length;
   $('progress-fill').style.width = `${(done / SLICE_SCENE_COUNT) * 100}%`;
   $('progress-label').textContent = label || `Choice ${Math.min(done + 1, SLICE_SCENE_COUNT)} of ${SLICE_SCENE_COUNT}`;
+  $('progress-track').setAttribute('aria-label', 'Progress through the 1988–1999 slice');
   $('progress-track').setAttribute('aria-valuenow', String(done));
   $('progress-track').setAttribute('aria-valuemax', String(SLICE_SCENE_COUNT));
 }

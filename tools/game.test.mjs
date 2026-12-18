@@ -239,12 +239,11 @@ group('Model integrity');
 
 group('Issue #1 · stateful 1988–1999 vertical slice');
 {
-  function launchSlice(ctx, seed = 41) {
+  function launchSlice(ctx) {
     const start = ctx.doc.querySelector('[data-action="start-slice"]');
-    if (!start || typeof ctx.w.eval('startSliceGame') !== 'function') return false;
+    if (!start) return false;
     click(ctx.doc, '[data-action="start-slice"]');
-    ctx.w.eval(`startSliceGame(${seed})`);
-    return true;
+    return sliceTitle(ctx).includes('Free Trade') && ctx.doc.getElementById('current-year').textContent === '1988';
   }
   function sliceState(ctx) { return ctx.w.eval('sliceState'); }
   function sliceTitle(ctx) { return ctx.doc.querySelector('.slice-title')?.textContent ?? ''; }
@@ -296,8 +295,14 @@ group('Issue #1 · stateful 1988–1999 vertical slice');
     return { resolutionTitle, ending: ctx.doc.querySelector('.slice-ending-title')?.textContent ?? '' };
   }
 
-  const unavailable = !launchSlice(boot());
-  ok(!unavailable, 'the stateful slice has a separate launch control and preserves V1');
+  const launch = boot();
+  const unavailable = !launchSlice(launch);
+  ok(!unavailable, 'clicking the slice launch button starts the 1988 Free Trade scene');
+  if (!unavailable) {
+    const progressLabel = launch.doc.getElementById('progress-track').getAttribute('aria-label');
+    ok(progressLabel === 'Progress through the 1988–1999 slice',
+      'the slice progress bar has a slice-specific accessible label', progressLabel);
+  }
   if (unavailable) {
     ok(false, 'an earlier free-trade choice changes a later option visibly', 'slice launch unavailable');
     ok(false, 'a queued consequence is delivered after its originating choice', 'slice launch unavailable');
@@ -351,16 +356,23 @@ group('Issue #1 · stateful 1988–1999 vertical slice');
     ok(sliceTitle(defeat).includes('Referendum') &&
       defeat.doc.querySelector('.slice-context').textContent.includes('provincial allies'),
       'the opposition action visibly shapes the later referendum context');
+    const referendumContext = defeat.doc.querySelector('.slice-context').textContent;
+    const referendumChoices = sliceChoices(defeat);
+    ok(referendumContext.includes('In this prototype, choose which referendum outcome to explore') &&
+      referendumContext.includes('The vote itself is determined by Quebec.') &&
+      referendumChoices.some((label) => label.includes('NO mandate')) &&
+      referendumChoices.some((label) => label.includes('YES mandate')),
+      'referendum copy says the player selects an outcome to explore, not the vote', referendumContext);
 
     const noRun = boot();
-    launchSlice(noRun, 1234);
+    launchSlice(noRun);
     playToReferendum(noRun);
     const no = finishBranch(noRun, 'Accept the NO mandate');
     ok(no.resolutionTitle.includes('NO') && no.ending.includes('NO'),
       'the 1995 NO vote reaches its distinct branch resolution');
 
     const yesRun = boot();
-    launchSlice(yesRun, 1234);
+    launchSlice(yesRun);
     playToReferendum(yesRun);
     const yes = finishBranch(yesRun, 'Accept the YES mandate');
     ok(yes.resolutionTitle.includes('YES') && yes.ending.includes('YES') &&
@@ -369,23 +381,27 @@ group('Issue #1 · stateful 1988–1999 vertical slice');
       'each complete branch is a small seven-choice playthrough');
 
     const replay = boot();
-    launchSlice(replay, 1234);
+    launchSlice(replay);
     playToReferendum(replay);
     finishBranch(replay, 'Accept the NO mandate');
     ok(JSON.stringify(sliceState(noRun)) === JSON.stringify(sliceState(replay)),
-      'same seed and choices reproduce the complete branch state exactly');
+      'the same choices reproduce the complete branch state exactly');
 
     const savedV1 = boot();
     click(savedV1.doc, '[data-action="start"]');
     click(savedV1.doc, '.choice-button', 0);
     click(savedV1.doc, '.continue-button');
     const v1Save = savedV1.w.localStorage.getItem('dominion.save.v1');
-    launchSlice(savedV1, 1234);
+    launchSlice(savedV1);
     playToReferendum(savedV1);
     finishBranch(savedV1, 'Accept the NO mandate');
     click(savedV1.doc, '[data-action="slice-return"]');
     ok(v1Save !== null && savedV1.w.localStorage.getItem('dominion.save.v1') === v1Save,
       'returning from the prototype preserves an in-progress V1 save');
+    click(savedV1.doc, '[data-action="start"]');
+    ok(savedV1.doc.getElementById('progress-track').getAttribute('aria-label') === 'Progress through the century',
+      'starting regular V1 play restores its progress-bar accessible label',
+      savedV1.doc.getElementById('progress-track').getAttribute('aria-label'));
   }
 }
 
