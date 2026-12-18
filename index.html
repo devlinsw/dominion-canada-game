@@ -1744,7 +1744,7 @@ const SLICE_SCENES = {
     year: 1996, title: 'YES — Sovereignty Mandate',
     context: 'The YES result begins a branch-specific endpoint. This small prototype ends at the opening of the process; the detailed negotiation pack is deliberately out of scope.',
     choices: [
-      { label: 'Accept the mandate — open negotiations', desc: 'Begin talks and reopen federal channels to reduce the immediate unity crisis.', effects: { rights: 2, unity: 6 }, consequence: 'Opening talks raises Unity from 34 to the 40-point recovery threshold; the active Unity crisis clears.', ending: 'YES — Sovereignty negotiations open; settlement remains unresolved.' },
+      { label: 'Accept the mandate — open negotiations', desc: 'Recognize the result and begin a negotiated process.', effects: { rights: 2, unity: -2 }, ending: 'YES — Sovereignty negotiations open; settlement remains unresolved.' },
       { label: 'Accept the mandate — seek a negotiated pause', desc: 'Acknowledge the result while asking both governments to pause for talks.', effects: { rights: 1, unity: -1 }, ending: 'YES — The sovereignty mandate is acknowledged; negotiations are paused.' }
     ]
   }
@@ -2172,6 +2172,16 @@ async function shareResult() {
 // ── Stateful 1988–1999 prototype slice ────────────────────────────────
 function sliceChoicesFor(sceneId) {
   const choices = SLICE_SCENES[sceneId].choices;
+  if (sceneId === 'yesResolution' && sliceState.activeCrises.includes('unity')) {
+    return [...choices, {
+      label: 'Fund an emergency Unity stabilization compact',
+      desc: 'Spend 2 Political Capital on an emergency federal compact that restores Unity while sovereignty negotiations remain unresolved.',
+      politicalCost: 2,
+      effects: { unity: 8 },
+      consequence: 'An emergency federal compact restores Unity above the recovery threshold; sovereignty negotiations remain unresolved.',
+      ending: 'YES — Emergency compact restores Unity; the sovereignty settlement remains unresolved.'
+    }];
+  }
   const hasSafeguards = sliceState.tradePosture === 'managed';
   if (sceneId !== 'gst' || (!hasSafeguards && sliceState.politicalCapital < 3)) return choices;
   return [...choices.slice(0, 2), {

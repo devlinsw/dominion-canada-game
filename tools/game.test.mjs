@@ -509,14 +509,70 @@ group('Issue #2 · Political Capital, crises, and fiscal stance');
     unityCrisisCard?.classList.contains('crisis-active') === true && /active; clears at 40/i.test(unityCrisisCard.textContent) &&
     sliceState(crisisRun).politicalCapital === 4 && /recovery paused.*Unity crisis/i.test(crisisLog),
     'a reachable YES path enters a visible Unity crisis and suspends Political Capital recovery');
+  const originalYesChoices = crisisRun.w.eval('SLICE_SCENES.yesResolution.choices');
+  const expectedYesChoices = [
+    { label: 'Accept the mandate — open negotiations', desc: 'Recognize the result and begin a negotiated process.', effects: { rights: 2, unity: -2 }, ending: 'YES — Sovereignty negotiations open; settlement remains unresolved.' },
+    { label: 'Accept the mandate — seek a negotiated pause', desc: 'Acknowledge the result while asking both governments to pause for talks.', effects: { rights: 1, unity: -1 }, ending: 'YES — The sovereignty mandate is acknowledged; negotiations are paused.' },
+  ];
+  ok(JSON.stringify(originalYesChoices.map(({ label, desc, effects, ending }) => ({ label, desc, effects, ending }))) ===
+    JSON.stringify(expectedYesChoices),
+    'the two original YES choices retain their exact labels, effects, descriptions, and endings');
   advance(crisisRun);
+  const displayedYesChoices = [...crisisRun.doc.querySelectorAll('.slice-choice-button')]
+    .map((button) => button.querySelector('.slice-choice-label').textContent);
+  ok(displayedYesChoices.includes('Accept the mandate — open negotiations') && displayedYesChoices.some((label) => /emergency.*unity/i.test(label)),
+    'the crisis-only response is presented as a separate YES-resolution alternative');
+  const nonCrisis = boot();
+  reachReferendum(nonCrisis);
+  sliceState(nonCrisis).politicalCapital = 4;
+  pick(nonCrisis, 'Accept the YES mandate');
+  advance(nonCrisis);
+  nonCrisis.w.eval('sliceState.metrics.unity = 40; refreshSliceCrises(); renderSliceScene()');
+  ok(![...nonCrisis.doc.querySelectorAll('.slice-choice-button')]
+    .some((button) => /emergency.*unity/i.test(button.querySelector('.slice-choice-label').textContent)),
+    'the emergency Unity response is limited to an active Unity crisis');
   pick(crisisRun, 'open negotiations');
-  const recoveryLog = crisisRun.doc.querySelector('.slice-consequence')?.textContent ?? '';
-  const recoveredUnityCard = crisisRun.doc.querySelector('.slice-metric[data-metric="unity"]');
-  ok(sliceState(crisisRun).metrics.unity === 40 && !sliceState(crisisRun).activeCrises.includes('unity') &&
-    !recoveredUnityCard?.classList.contains('crisis-active') && sliceState(crisisRun).politicalCapital === 5 &&
-    /Unity crisis cleared.*recovered 1/i.test(recoveryLog),
-    'the reachable Unity crisis clears visibly at 40 and Political Capital recovery resumes');
+  const originalChoiceLog = crisisRun.doc.querySelector('.slice-consequence')?.textContent ?? '';
+  ok(sliceState(crisisRun).metrics.unity === 32 && sliceState(crisisRun).activeCrises.includes('unity') &&
+    sliceState(crisisRun).politicalCapital === 4 && originalChoiceLog.includes(expectedYesChoices[0].ending),
+    'the original negotiations choice keeps its Unity -2 effect and unresolved ending');
+  advance(crisisRun);
+  ok(crisisRun.doc.querySelector('.slice-ending-title')?.textContent === expectedYesChoices[0].ending,
+    'the original YES choice still reaches its original ending');
+
+  const responseRun = boot();
+  reachReferendum(responseRun);
+  sliceState(responseRun).politicalCapital = 4;
+  pick(responseRun, 'Accept the YES mandate');
+  advance(responseRun);
+  const responseButton = [...responseRun.doc.querySelectorAll('.slice-choice-button')]
+    .find((button) => /emergency.*unity/i.test(button.querySelector('.slice-choice-label').textContent));
+  ok(Boolean(responseButton) && !responseButton.disabled && /cost: 2 political capital/i.test(responseButton.textContent),
+    'a Unity crisis offers a distinct affordable response costing 2 Political Capital');
+  const noCapital = boot();
+  reachReferendum(noCapital);
+  sliceState(noCapital).politicalCapital = 4;
+  pick(noCapital, 'Accept the YES mandate');
+  advance(noCapital);
+  noCapital.w.eval('sliceState.politicalCapital = 1; renderSliceScene()');
+  const unaffordableResponse = [...noCapital.doc.querySelectorAll('.slice-choice-button')]
+    .find((button) => /emergency.*unity/i.test(button.querySelector('.slice-choice-label').textContent));
+  const beforeUnpayableResponse = JSON.stringify(sliceState(noCapital));
+  const responseIndex = Number(unaffordableResponse?.dataset.idx);
+  noCapital.w.eval(`chooseSliceOption(${responseIndex})`);
+  ok(unaffordableResponse?.disabled === true && /requires 2 political capital; 1 available/i.test(unaffordableResponse.textContent) &&
+    JSON.stringify(sliceState(noCapital)) === beforeUnpayableResponse,
+    'the crisis response is disabled and fail-safe against direct unaffordable calls');
+  responseButton?.click();
+  const recoveredUnityCard = responseRun.doc.querySelector('.slice-metric[data-metric="unity"]');
+  ok(sliceState(responseRun).metrics.unity === 42 && !sliceState(responseRun).activeCrises.includes('unity') &&
+    !recoveredUnityCard?.classList.contains('crisis-active') && sliceState(responseRun).politicalCapital === 3 &&
+    sliceState(responseRun).choiceHistory.at(-1).effects.unity === 8 &&
+    sliceState(responseRun).choiceHistory.at(-1).politicalCapital.spent === 2 &&
+    sliceState(responseRun).choiceHistory.at(-1).politicalCapital.recovered === 1 &&
+    /Unity crisis cleared at 40/i.test(responseRun.doc.querySelector('.slice-consequence')?.textContent ?? '') &&
+    /recovery resumes now/i.test(responseRun.doc.querySelector('.slice-consequence')?.textContent ?? ''),
+    'the separate +8 Unity response clears the 40 threshold and resumes Political Capital recovery');
 
   const fiscal = boot();
   reachGST(fiscal, 'Ratify the agreement');

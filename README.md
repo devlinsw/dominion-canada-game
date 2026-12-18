@@ -67,7 +67,10 @@ Unity, Economy, Rights & Liberties, Environment, Sovereignty, and Social
 Protection enter crisis below **35/100**; a crisis clears only at **40/100**.
 Each score shows its entry and recovery thresholds and any active crisis. The
 consequence log states when a crisis starts or clears and whether Political
-Capital recovery was paused. Approval is not part of the crisis set.
+Capital recovery was paused. Approval is not part of the crisis set. In the YES
+resolution, an active Unity crisis adds a separate emergency stabilization
+choice: spend 2 Political Capital for +8 Unity. The original open-negotiations
+choice keeps its original Unity −2 effect and unresolved ending.
 
 Fiscal Stance is one of **Tight**, **Room**, or **Crunch**—not a separate
 financial dashboard. Tight is the default; the GST and provincial harmonization
