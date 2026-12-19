@@ -34,8 +34,8 @@ hand. Change `index.html`, then run `npm run docs`.
 
 ```bash
 npm install       # jsdom, for the DOM tests
-npm test          # 81 integration checks, driving the real page
-npm run balance   # exhaustive balance report
+npm test          # DOM integration and deterministic path tests
+npm run balance   # static analysis and sampled balance report
 npm run check     # everything, exits nonzero on regression — use this in CI
 npm run docs      # regenerate the derived files
 npm run suggest   # minimal edits for outstanding balance findings
@@ -81,32 +81,39 @@ Economy recovers to 40, the authored Tight or Room stance returns.
 
 ### The tooling
 
-The decision tree is small enough to analyze exhaustively. Because metrics
-evolve independently, a per-metric DP over 0–100 covers **all ~1.9 × 10¹⁰
-playthroughs exactly** — no sampling. `tools/balance.mjs` uses this to report:
+`tools/balance.mjs` tracks every reachable pair of Approval and remaining
+opposition turns to test election gates. Its reports cover the following.
 
-- reachable range and controllable swing for every metric
+- government-only ranges and controllable swing for every metric
 - whether each election's approval gate can ever actually bind
 - the best and worst achievable score (beam search)
 - what the real historical timeline scores under the same rules
-- the full distribution of random play
+- the distribution of 300,000 seeded random runs
 - every strictly dominated choice
-- per-decision leverage
+- government-only decision leverage
 
-`npm run check` turns these into assertions against a recorded baseline (`tools/balance-baseline.json`), so it fails on **new** problems while the three open content findings stay tracked rather than re-litigated. Clear one after fixing it with `node tools/balance.mjs --check --accept`. It, so a content edit that quietly
-creates a dead choice or a decorative election fails CI instead of shipping.
-
-`tools/load-game.mjs` holds the rules once; `tools/game.test.mjs` asserts the
-analyzer and the page compute identical outcomes, so the two can't drift.
+`npm run check` compares findings with `tools/balance-baseline.json` and fails
+on new problems. `tools/load-game.mjs` loads turn rules from `index.html`.
+The DOM tests compare the analyzer and live game across complete runs.
 
 ### Tuning
 
 Behavioural switches live in one `TUNING` object at the top of the game script —
-choice shuffling, opposition length and severity, the end-screen statistic,
+choice shuffling, opposition length, the end-screen statistic,
 autosave. Each is one flag to revert.
 
 `HISTORICAL_PATH` records which choice matches what actually happened, for each
 decision. It's what makes the "you beat history" claim falsifiable.
+
+### Opposition
+
+Set `TUNING.oppositionYears` to 0, 1 or 2. It counts policy turns after a loss.
+At 0, government cards continue immediately. At 1 or 2, a fictional rival bill
+replaces each eligible card. Edit its nested `bill.choices` in canonical order
+(Obstruct, Amend, Let Them Own It). Effects replace the original policy entirely.
+Approval tracks party support. Letting a bill pass at 50% or more after effects
+can restore office early. A scheduled ballot takes priority and tests support
+before campaign effects. Run `npm run docs` and `npm run check` after tuning.
 
 ---
 

@@ -42,7 +42,7 @@ function extractLiteral(src, name) {
   return vm.runInNewContext(`(${literal})`);
 }
 
-const DEFAULT_TUNING = { oppositionYears: 0, oppositionScale: 1 };
+const DEFAULT_TUNING = { oppositionYears: 2 };
 
 export function loadGame(htmlPath = path.join(REPO, 'index.html')) {
   const src = fs.readFileSync(htmlPath, 'utf8');
@@ -58,42 +58,41 @@ export const SCORE_METRICS = ['unity', 'economy', 'rights', 'enviro', 'sovereign
 export const ALL_METRICS = [...SCORE_METRICS, 'approval'];
 export const clamp = (v) => Math.max(0, Math.min(100, v));
 
-/**
- * These three are byte-for-byte the same rules as the engine in index.html.
- * tools/game.test.mjs asserts the two agree, so a change to one that isn't
- * mirrored in the other fails CI rather than silently skewing the analysis.
- */
-export function scaleEffects(effects, scale) {
-  if (scale === 1) return { ...effects };
-  const out = {};
-  for (const [k, v] of Object.entries(effects)) {
-    if (v === 0) continue;
-    const s = v * scale;
-    out[k] = s > 0 ? Math.max(1, Math.round(s)) : Math.min(-1, Math.round(s));
+// Compile the browser's pure turn functions once without running the UI.
+const source = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+const rules = source.slice(source.indexOf('function activeCard('), source.indexOf('function applyEffects(')) +
+  source.slice(source.indexOf('function resolveElection('), source.indexOf('const HISTORICAL_METRICS'));
+export const { activeCard, resolveTurn, resolveElection } = vm.compileFunction(
+  rules + '\nreturn { activeCard, resolveTurn, resolveElection };', ['clamp'])(clamp);
+
+// Only support and remaining bills affect which paths reach a ballot.
+export function* reachableBallots(decisions, tuning) {
+  let states = new Map([[50, { approval: 50, opposition: 0 }]]);
+  for (const [i, d] of decisions.entries()) {
+    if (d.election) yield { d, reach: new Set([...states.values()].map(s => s.approval)) };
+    const next = new Map();
+    for (const { approval, opposition } of states.values()) {
+      const card = activeCard(d, opposition);
+      for (const c of card.choices) {
+        const result = resolveTurn(card, c, approval, opposition, decisions[i + 1], tuning.oppositionYears);
+        next.set(result.opposition * 101 + result.approval, result);
+      }
+    }
+    states = next;
   }
-  return out;
 }
 
-export function resolveElection(decision, choice, approvalAtBallot) {
-  const needed = decision.approvalNeeded ?? 30;
-  if (choice.result === 'lose') return 'lose';
-  if (approvalAtBallot < needed) return 'lose';
-  return choice.result === 'minority' ? 'minority' : 'win';
-}
-
-/** Play a full game given a chooser(decision, index) -> choiceIndex. */
 export function simulate(DECISIONS, chooser, TUNING = DEFAULT_TUNING) {
   const m = Object.fromEntries(ALL_METRICS.map((k) => [k, 50]));
   const picks = [];
   let opposition = 0;
   DECISIONS.forEach((d, i) => {
-    const ci = chooser(d, i);
+    const card = activeCard(d, opposition);
+    const ci = chooser(card, i);
     picks.push(ci);
-    const c = d.choices[ci];
-    const eff = scaleEffects(c.effects || {}, opposition > 0 ? TUNING.oppositionScale : 1);
-    for (const [k, v] of Object.entries(eff)) if (k in m) m[k] = clamp(m[k] + v);
-    if (opposition > 0) opposition--;
-    if (d.election && resolveElection(d, c, m.approval) === 'lose') opposition = TUNING.oppositionYears;
+    const c = card.choices[ci];
+    opposition = resolveTurn(card, c, m.approval, opposition, DECISIONS[i + 1], TUNING.oppositionYears).opposition;
+    for (const [k, v] of Object.entries(c.effects || {})) if (k in m) m[k] = clamp(m[k] + v);
   });
   return { metrics: m, picks, score: SCORE_METRICS.reduce((a, k) => a + m[k], 0) / 6 };
 }

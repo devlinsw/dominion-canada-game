@@ -4,6 +4,7 @@
  *   npm i -D jsdom && node tools/game.test.mjs
  */
 import { JSDOM } from 'jsdom';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './load-game.mjs';
@@ -105,29 +106,162 @@ group('BUG 3 · replaying does not stack duplicate history logs');
   ok(ctx.doc.querySelectorAll('.history-log').length === 1, 'exactly one history-log node exists');
 }
 
-group('BUG 4 · losing an election has a mechanical consequence');
+group('Opposition · active cards, campaigns and transfers');
 {
+  const { loadGame, simulate, resolveTurn, activeCard, ALL_METRICS, clamp } = await import('./load-game.mjs');
+  const { DECISIONS: D, HISTORICAL_PATH, TUNING } = loadGame();
   const ctx = boot();
-  const { w } = ctx;
-  // Force a loss at the 1980 referendum by tanking approval first.
-  w.eval('startGame(1)');
-  w.eval('state.metrics.approval = 0');
-  const D = ctx.D();
-  const refIdx = D.findIndex((d) => d.election && d.year === 1980);
-  w.eval(`state.currentDecision = ${refIdx}; renderDecision();`);
-  const before = { ...ctx.S().metrics };
-  click(ctx.doc, '.choice-button', 0);
-  ok(ctx.doc.querySelector('.election-result').textContent === 'DEFEATED', 'low approval loses the referendum');
-  ok(ctx.S().opposition > 0, 'defeat puts the player in opposition', `opposition=${ctx.S().opposition}`);
-  click(ctx.doc, '.continue-button');
-  ok(ctx.doc.querySelector('.opposition-note') !== null, 'the next decision tells the player they are in opposition');
-  const d = ctx.D()[ctx.S().currentDecision];
-  const raw = d.choices[0].effects;
-  click(ctx.doc, '.choice-button', 0);
-  const shown = [...ctx.doc.querySelectorAll('.metric-change')].map((e) => e.textContent);
-  const rawMax = Math.max(...Object.values(raw).map(Math.abs));
-  const shownMax = Math.max(...shown.map((s) => Math.abs(parseInt(s.match(/-?\d+/)[0], 10))));
-  ok(shownMax < rawMax, 'opposition scales the applied effects down', `raw max ${rawMax}, applied max ${shownMax}`);
+  const { doc, ev, S } = ctx;
+  const key = (key, repeat = false) => doc.dispatchEvent(new ctx.w.KeyboardEvent('keydown', { key, repeat }));
+  const pick = ci => click(doc, `.choice-button[data-idx="${ci}"]`);
+  const at = (i, approval, remaining = 0) => {
+    ev(`startGame(17); state.currentDecision=${i}; state.opposition=${remaining}; state.metrics.approval=${approval}; renderDecision()`);
+  };
+  const labels = ['Obstruct', 'Amend', 'Let Them Own It'];
+  const pairs = ['economy unity', 'enviro economy', 'unity rights', 'sovereign economy',
+    'social economy', 'social rights', 'economy enviro'];
+  const bills = D.flatMap((d, i) => d.election ? [i + 1, i + 2].filter(j => !D[j].election) : []);
+  assert.deepEqual(D.flatMap((d, i) => d.bill ? [i] : []), bills);
+  const stories = new Set();
+  for (const [b, i] of bills.entries()) {
+    const [risk, benefit] = pairs[b].split(' ');
+    const card = D[i].bill;
+    for (const [ci, [loss, gain, approval]] of [[2, -1, -6], [-1, 3, 2], [-7, 5, 6]].entries()) {
+      const c = card.choices[ci];
+      stories.add(c.consequence);
+      const effects = { [risk]: loss, [benefit]: gain, approval };
+      assert.deepEqual({ ...c.effects }, effects);
+      for (const level of [0, 50, 100]) {
+        at(i, level, D[i - 1].election ? 2 : 1);
+        for (const m of ALL_METRICS) S().metrics[m] = level;
+        assert.deepEqual([...doc.querySelectorAll('.choice-label')].map(e => e.textContent), labels);
+        assert.equal(doc.activeElement, doc.querySelector('.choice-button'));
+        assert.equal(doc.querySelector('.decision-title').textContent, card.title);
+        key(String(ci + 1), true);
+        key('4');
+        assert.equal(S().currentDecision, i);
+        key(String(ci + 1));
+        key(String(ci + 1));
+        assert.equal(S().history.length, 1);
+        assert.equal(S().history[0].action, labels[ci]);
+        assert.equal(doc.activeElement, doc.querySelector('.continue-button'));
+        assert.equal(doc.querySelectorAll('.metric-changes[aria-live] .metric-change').length, 3);
+        if (level !== 50) assert.match(doc.querySelector('.metric-changes').textContent, /unchanged/);
+        for (const m of ALL_METRICS) assert.equal(S().metrics[m], clamp(level + (effects[m] || 0)));
+      }
+    }
+  }
+  ok(stories.size === 21, 'seven bills, 21 distinct outcomes, fixed keyboard order, caps and full effects');
+
+  for (const [i, d] of D.entries()) if (d.election) {
+    for (const approval of [d.approvalNeeded - 1, d.approvalNeeded, d.approvalNeeded + 1, 100]) {
+      for (const [ci, c] of d.choices.entries()) {
+        at(i, approval, i === 9 ? 1 : 0);
+        pick(ci);
+        const lost = approval < d.approvalNeeded || c.result === 'lose';
+        assert.equal(S().history[0].outcome, lost ? 'lose' : c.result);
+        assert.equal(S().opposition, lost ? 2 : 0);
+        assert.equal(S().electionsWon, Number(!lost));
+        assert.equal(S().electionsLost, Number(lost));
+        assert.equal(S().metrics.approval, clamp(approval + c.effects.approval));
+        if (i === 9) assert.doesNotMatch(doc.querySelector('.consequence-card').textContent, /RE-ELECTED|16 years/);
+      }
+    }
+  }
+  ok(true, 'all campaign choices at gate boundaries, including challenger minorities and renewed losses');
+
+  for (const [response, support, remaining] of [[2, 63, 0], [1, 59, 1]]) {
+    at(20, 60);
+    pick(2); key('Enter'); pick(response);
+    assert.equal(S().metrics.approval, support);
+    assert.equal(S().opposition, remaining);
+    assert.equal(S().electionsWon, 0);
+    key('Enter');
+    assert.equal(!!doc.querySelector('.opposition-note'), !!remaining);
+    if (remaining) { pick(0); key('Enter'); assert.equal(S().opposition, 0); }
+  }
+  for (const support of [43, 44]) {
+    at(21, support, 2);
+    assert.match(doc.querySelector('.opposition-note').textContent, new RegExp((support + 6) + '%'));
+    pick(2);
+    assert.equal(S().opposition, support === 44 ? 0 : 1);
+  }
+  at(7, 60); pick(1); key('Enter'); pick(2); key('Enter');
+  assert.equal(S().opposition, 1);
+  assert.match(doc.querySelector('.election-card').textContent, /Rival Government/);
+  ok(true, 'late backlash threshold, expiry and 1984 ballot priority');
+
+  // Compare every live result to Node and the page simulator on canonical paths.
+  for (const path of [HISTORICAL_PATH, [2,1,1,0,1,1,2,0], [2,1,1,0,0,0,2,0], [], [1,2,2]]) {
+    ev('startGame(123); TUNING.endStatSamples = 100');
+    const picks = [];
+    let remaining = 0;
+    const result = simulate(D, (card, i) => {
+      const ci = path[i] ?? Number(S().orders[i][0]);
+      assert.equal(card.title, activeCard(D[i], S().opposition).title);
+      const turn = resolveTurn(card, card.choices[ci], S().metrics.approval, remaining, D[i + 1], 2);
+      remaining = turn.opposition;
+      pick(ci);
+      assert.equal(S().opposition, remaining);
+      assert.equal(S().metrics.approval, turn.approval);
+      picks.push(ci);
+      const prefix = JSON.stringify(picks);
+      assert.equal(ev(`JSON.stringify(playPath((d,j)=>${prefix}[j] ?? 0, ${i + 1}))`), JSON.stringify(S().metrics));
+      if (path.length === 8 && i === 7) {
+        assert.equal(S().history[i].outcome, path[4] ? 'win' : 'lose');
+        assert.equal(turn.approval, path[4] ? 41 : 25);
+      }
+      if (i < 24 && (card.opposition || turn.outcome === 'lose')) {
+        const snapshot = JSON.stringify(S());
+        ev('resumeGame()');
+        assert.equal(JSON.stringify(S()), snapshot);
+      } else key('Enter');
+      return ci;
+    }, TUNING);
+    assert.equal(JSON.stringify(result.metrics), JSON.stringify(S().metrics));
+    assert.equal(S().history.length, 25);
+    assert.equal(S().electionsLost + S().electionsWon, 4);
+    assert.equal(ctx.w.localStorage.getItem('dominion.save.v1'), null);
+    if (path === HISTORICAL_PATH) assert.equal(result.score, 81);
+  }
+  ok(true, 'natural forks, history, seeded runs, resume and simulator parity');
+
+  for (const ci of [0, 1, 2]) {
+    at(21, 44, 2);
+    pick(ci);
+    const saved = ctx.w.localStorage.getItem('dominion.save.v1');
+    const resumed = boot();
+    resumed.w.localStorage.setItem('dominion.save.v1', saved);
+    resumed.ev('resumeGame()');
+    key('Enter');
+    assert.equal(JSON.stringify(resumed.S()), JSON.stringify(S()));
+    assert.equal(resumed.doc.querySelector('#decision-container').textContent, doc.querySelector('#decision-container').textContent);
+    resumed.w.close();
+  }
+  ev(`state.history[0].detail = '<img src=x>'; showEndScreen()`);
+  assert.equal(doc.querySelector('#history-log img'), null);
+  assert.match(doc.querySelector('#history-log').textContent, /Cannabis Retail Bill.*<img src=x>.*opposition/);
+  assert.equal(ev('JSON.stringify(computePercentile(70))'), ev('JSON.stringify(computePercentile(70))'));
+  ok(true, 'fresh reload after each response, escaped log and repeatable percentiles');
+
+  for (const count of [undefined, -1, 0.5, 3, '1', 1]) {
+    at(4, 40);
+    ctx.w.localStorage.setItem('dominion.save.v1', JSON.stringify({ ...S(), opposition: count }));
+    ev('resumeGame()');
+    assert.equal(S().opposition, count === 1 ? 1 : 0);
+  }
+  at(6, 40, 1);
+  assert.equal(S().opposition, 0);
+  ev("Storage.prototype.setItem = () => { throw Error('unavailable') }");
+  for (const limit of [0, 1]) {
+    ev(`TUNING.oppositionYears = ${limit}`);
+    at(3, 40); pick(0); key('Enter');
+    assert.equal(S().opposition, limit);
+    assert.equal(doc.querySelectorAll('.choice-button').length, limit ? 3 : 2);
+    pick(0);
+    assert.equal(S().opposition, 0);
+  }
+  ok(true, 'legacy and malformed saves, missing cards, unavailable storage and short tuning');
 }
 
 group('BUG 5 · position is no longer a winning strategy');
