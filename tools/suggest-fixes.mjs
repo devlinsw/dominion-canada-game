@@ -8,7 +8,7 @@
  *
  *   node tools/suggest-fixes.mjs
  */
-import { loadGame, simulate, clamp, SCORE_METRICS } from './load-game.mjs';
+import { loadGame, simulate, reachableBallots, clamp, SCORE_METRICS } from './load-game.mjs';
 
 const { DECISIONS, HISTORICAL_PATH, TUNING } = loadGame();
 const sum = (c) => SCORE_METRICS.reduce((a, m) => a + ((c.effects || {})[m] ?? 0), 0);
@@ -69,45 +69,39 @@ say('── B · ELECTION GATES ────────────────
 say('An approval threshold below the minimum reachable approval is decorative:');
 say('the screen shows a number that cannot change the outcome.\n');
 
-let reach = new Set([50]);
-for (const d of DECISIONS) {
-  if (d.election) {
-    const need = d.approvalNeeded ?? 30;
-    const lo = Math.min(...reach), hi = Math.max(...reach);
-    const scripted = d.choices.every((c) => c.result === 'lose');
-    const winnable = d.choices.some((c) => c.result === 'win');
+for (const { d, reach } of reachableBallots(DECISIONS, TUNING)) {
+  const need = d.approvalNeeded ?? 30;
+  const lo = Math.min(...reach), hi = Math.max(...reach);
+  const scripted = d.choices.every((c) => c.result === 'lose');
+  const winnable = d.choices.some((c) => c.result === 'win');
 
-    if (lo >= need) {
-      // How high must the threshold go to put a meaningful slice of runs at risk?
-      const sorted = [...reach].sort((a, b) => a - b);
-      const p10 = sorted[Math.floor(sorted.length * 0.10)];
-      const p25 = sorted[Math.floor(sorted.length * 0.25)];
-      say(`  ${d.year} · ${d.title}`);
-      say(`    approvalNeeded: ${need}  ·  approval can only reach [${lo}, ${hi}]  →  the gate never binds`);
-      say(`    set approvalNeeded to ${p10} to put the bottom ~10% of runs at risk`);
-      say(`    set approvalNeeded to ${p25} to put the bottom ~25% of runs at risk`);
-      say('');
-    }
-    if (scripted) {
-      say(`  ${d.year} · ${d.title}`);
-      say(`    every choice has result:"lose" — the player's input is discarded.`);
-      say(`    Either make it a real contest (give one choice result:"win" or "minority"`);
-      say(`    with approvalNeeded ≈ ${Math.round((Math.min(...reach) + Math.max(...reach)) / 2)}), or drop the`);
-      say(`    choice screen and present 1984 as narration. Asking for a decision that`);
-      say(`    cannot matter is the one thing a choice-driven game should never do.`);
-      say('');
-    }
-    if (!winnable && !scripted) {
-      say(`  ${d.year} · ${d.title}: no choice can produce a "win" — the ceiling is a minority.\n`);
-    }
+  if (lo >= need) {
+    // How high must the threshold go to put a meaningful slice of reachable Approval values at risk?
+    const sorted = [...reach].sort((a, b) => a - b);
+    const p10 = sorted[Math.floor(sorted.length * 0.10)];
+    const p25 = sorted[Math.floor(sorted.length * 0.25)];
+    say(`  ${d.year} · ${d.title}`);
+    say(`    approvalNeeded: ${need}  ·  approval can only reach [${lo}, ${hi}]  →  the gate never binds`);
+    say(`    set approvalNeeded to ${p10} to put the bottom ~10% of reachable Approval values at risk`);
+    say(`    set approvalNeeded to ${p25} to put the bottom ~25% of reachable Approval values at risk`);
+    say('');
   }
-  const nxt = new Set();
-  for (const v of reach) for (const c of d.choices) nxt.add(clamp(v + ((c.effects || {}).approval ?? 0)));
-  reach = nxt;
+  if (scripted) {
+    say(`  ${d.year} · ${d.title}`);
+    say(`    every choice has result:"lose" — the player's input is discarded.`);
+    say(`    Either make it a real contest (give one choice result:"win" or "minority"`);
+    say(`    with approvalNeeded ≈ ${Math.round((Math.min(...reach) + Math.max(...reach)) / 2)}), or drop the`);
+    say(`    choice screen and present 1984 as narration. Asking for a decision that`);
+    say(`    cannot matter is the one thing a choice-driven game should never do.`);
+    say('');
+  }
+  if (!winnable && !scripted) {
+    say(`  ${d.year} · ${d.title}: no choice can produce a "win" — the ceiling is a minority.\n`);
+  }
 }
 
 // ── C. Under-used metrics ────────────────────────────────────────────────────
-say('── C · METRIC WEIGHT ──────────────────────────────────────────────────');
+say('── C · METRIC WEIGHT (government only) ──────────────────────────────────────────────────');
 say('Each of the six scoring metrics is worth exactly 1/6 of the final score,');
 say('but they are not equally reachable, so the score silently over-weights');
 say('whichever metrics the content happens to touch most.\n');

@@ -12,7 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadGame, simulate, clamp, SCORE_METRICS, ALL_METRICS, REPO } from './load-game.mjs';
+import { loadGame, simulate, clamp, reachableBallots, SCORE_METRICS, ALL_METRICS, REPO } from './load-game.mjs';
 
 const CHECK = process.argv.includes('--check');
 const { DECISIONS, METRICS, HISTORICAL_PATH, TUNING } = loadGame();
@@ -31,6 +31,8 @@ const json = JSON.stringify(DECISIONS.map((d, i) => ({
   approval_needed: d.approvalNeeded ?? null,
   historical_choice_index: HISTORICAL_PATH ? HISTORICAL_PATH[i] : null,
   context: d.context,
+  bill: d.bill,
+  challenger: d.challenger,
   choices: d.choices.map((c, ci) => ({
     index: ci,
     label: c.label,
@@ -48,21 +50,13 @@ const hist = HISTORICAL_PATH ? simulate(DECISIONS, (d, i) => HISTORICAL_PATH[i],
 
 // Reachable approval at each election, for the gate table.
 const gateInfo = [];
-{
-  let reach = new Set([50]);
-  for (const d of DECISIONS) {
-    if (d.election) {
-      gateInfo.push({
-        year: d.year, title: d.title, need: d.approvalNeeded ?? 30,
-        lo: Math.min(...reach), hi: Math.max(...reach),
-        binds: [...reach].some((v) => v < (d.approvalNeeded ?? 30)),
-        scripted: d.choices.every((c) => c.result === 'lose'),
-      });
-    }
-    const n = new Set();
-    for (const v of reach) for (const c of d.choices) n.add(clamp(v + ((c.effects ?? {}).approval ?? 0)));
-    reach = n;
-  }
+for (const { d, reach } of reachableBallots(DECISIONS, TUNING)) {
+  gateInfo.push({
+    year: d.year, title: d.title, need: d.approvalNeeded ?? 30,
+    lo: Math.min(...reach), hi: Math.max(...reach),
+    binds: [...reach].some((v) => v < (d.approvalNeeded ?? 30)),
+    scripted: d.choices.every((c) => c.result === 'lose'),
+  });
 }
 
 const L = [];
@@ -81,7 +75,7 @@ w('');
 w(`The game is linear: ${DECISIONS.length} decision points in chronological order ` +
   `(${DECISIONS[0].year} → ${DECISIONS[DECISIONS.length - 1].year}), of which ` +
   `${DECISIONS.filter((d) => d.election).length} are elections. Each decision offers 2–3 choices; ` +
-  'the choice order is shuffled per run, so screen position carries no information.');
+  'government and campaign choices shuffle per run. Rival bills use fixed response order.');
 w('');
 w('```');
 w('START');
@@ -102,7 +96,7 @@ w('');
 w('All metrics start at **50** and are clamped to **0–100**. The first six determine the');
 w('final score; **Approval** gates elections but is excluded from scoring.');
 w('');
-w('| Metric | Reachable range | Decisions that move it | Controllable swing |');
+w('| Metric | Government-only range | Decisions that move it | Controllable swing |');
 w('|---|---|---|---|');
 for (const m of METRICS) {
   let reach = new Set([50]);
@@ -140,8 +134,9 @@ w('  return choice.result === \'minority\' ? \'minority\' : \'win\';');
 w('}');
 w('```');
 w('');
-w(`**Defeat has teeth.** Losing puts you in opposition for the next ${TUNING.oppositionYears} ` +
-  `decisions: you are still asked, but your choice lands at ${Math.round((TUNING.oppositionScale ?? 1) * 100)}% strength.`);
+w(`Defeat starts or resets a stint of up to ${TUNING.oppositionYears} rival bills. Approval is measured before campaign effects. A win or minority restores office immediately.`);
+w('After the final bill the rival falls between scenes. Earlier, Let Them Own It restores office at 50% post-response Approval if another ordinary scene follows. Transfers add no wins.');
+w('A ballot takes priority. Defeat in 1980 leads to the 1982 bill and then the 1984 campaign. Losses in 1972, 1984 and 2015 can lead to two bills each. The 1995 referendum remains ordinary.');
 w('');
 w('---');
 w('');
@@ -182,10 +177,22 @@ for (const [i, d] of DECISIONS.entries()) {
       `${d.election ? `${c.result ?? '—'} | ` : ''}${isHist ? '**✓ actual**' : ''} |`);
   });
   w('');
+  if (d.bill) {
+    w(`**In opposition only · ${d.bill.title}** (fictional alternative)`);
+    w('');
+    w(`${d.bill.context} ${d.bill.stakes}`);
+    w('');
+    w(`| Response | ${METRICS.map(m => m.label).join(' | ')} | Outcome |`);
+    w(`|---|${METRICS.map(() => '---').join('|')}|---|`);
+    for (const c of d.bill.choices) {
+      w(`| ${c.label} | ${METRICS.map(m => cell(c.effects[m.id])).join(' | ')} | ${c.consequence} |`);
+    }
+    w('');
+  }
 }
 w('---');
 w('');
-w('## Full decision map');
+w('## Government decision map');
 w('');
 w('```mermaid');
 w('graph TD');

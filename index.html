@@ -704,7 +704,7 @@ body::before {
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* ── Progress: 23 decisions with no sense of how far you've come ── */
+/* ── Progress: 25 decisions with no sense of how far you've come ── */
 .progress-wrap {
   display: flex; align-items: center; gap: 0.75rem;
   padding: 0 0 0.85rem 0;
@@ -734,7 +734,7 @@ body::before {
 .choice-button { position: relative; }
 
 /* ── Opposition state ── */
-.opposition-tag { color: var(--red, #d62828); }
+.preview { display: block; margin-top: 0.4rem; color: var(--teal-glow); font-size: 0.8rem; overflow-wrap: anywhere; }
 .opposition-note {
   margin: 0.9rem 0 0.4rem; padding: 0.7rem 0.9rem;
   border-left: 2px solid var(--red, #d62828);
@@ -1055,6 +1055,28 @@ const DECISIONS = [
   },
   {
     year: 1976,
+    bill: {
+      title: "Olympic Rescue Bill",
+      context: "The Rival Government guarantees every Montreal Olympic overrun.",
+      stakes: "A national show of solidarity could leave Ottawa with unlimited debt.",
+      choices: [
+        {
+          id: 'obstruct', label: 'Obstruct', desc: "Delay the vote until the bill dies.",
+          effects: { economy: 2, unity: -1, approval: -6 },
+          consequence: "Your delay defeats the bill. Ottawa frees reserves for investment, but Montreal feels abandoned. Voters blame Your Party for gridlock.",
+        },
+        {
+          id: 'amend', label: 'Amend', desc: "Cap the federal guarantee.",
+          effects: { economy: -1, unity: 3, approval: 2 },
+          consequence: "The rival passes your amendment to cap the federal guarantee. Montreal gets national backing with a smaller draw on federal funds. Voters credit Your Party for bargaining.",
+        },
+        {
+          id: 'own', label: 'Let Them Own It', desc: "Let the original bill pass and hold the rival accountable.",
+          effects: { economy: -7, unity: 5, approval: 6 },
+          consequence: "The rival passes the original bill. Canada rallies behind the Games as runaway costs drain the treasury. A backlash shifts support to Your Party.",
+        },
+      ],
+    },
     term: 2,
     title: "The Montreal Olympics",
     context: "Montreal is hosting the 1976 Olympics. The facilities are spectacular — but the costs are spiraling. Mayor Jean Drapeau promised the Games would pay for themselves. They won't. The final bill will be billions. Do you bail out the Games?",
@@ -1075,6 +1097,28 @@ const DECISIONS = [
   },
   {
     year: 1977,
+    bill: {
+      title: "Northern Pipeline Bill",
+      context: "The Rival Government fast-tracks pipeline construction.",
+      stakes: "New jobs could cost the North vital habitat.",
+      choices: [
+        {
+          id: 'obstruct', label: 'Obstruct', desc: "Delay the vote until the bill dies.",
+          effects: { enviro: 2, economy: -1, approval: -6 },
+          consequence: "Your delay defeats the bill. Habitat recovers while construction jobs stall. Voters blame Your Party for gridlock.",
+        },
+        {
+          id: 'amend', label: 'Amend', desc: "Require protected routes and monitoring.",
+          effects: { enviro: -1, economy: 3, approval: 2 },
+          consequence: "The rival passes your amendment to require protected routes and monitoring. Crews find work along monitored routes that spare most habitat. Voters credit Your Party for bargaining.",
+        },
+        {
+          id: 'own', label: 'Let Them Own It', desc: "Let the original bill pass and hold the rival accountable.",
+          effects: { enviro: -7, economy: 5, approval: 6 },
+          consequence: "The rival passes the original bill. Construction booms as the pipeline cuts across migration corridors. A backlash shifts support to Your Party.",
+        },
+      ],
+    },
     term: 2,
     title: "The Berger Inquiry",
     context: "A pipeline company wants to build across the Mackenzie Valley — through Dene and Inuit land, unceded and untouched. Justice Thomas Berger has held hearings across the North — the first time Indigenous voices were heard on a resource project. His report recommends a 10-year moratorium. The pipeline would open the Arctic to industry. <em>The world is watching: what does Canada value more — energy or land?</em>",
@@ -1150,6 +1194,28 @@ const DECISIONS = [
   },
   {
     year: 1982,
+    bill: {
+      title: "Charter Bill",
+      context: "The Rival Government moves ahead without provincial agreement.",
+      stakes: "Stronger liberties could deepen provincial divisions.",
+      choices: [
+        {
+          id: 'obstruct', label: 'Obstruct', desc: "Delay the vote until the bill dies.",
+          effects: { unity: 2, rights: -1, approval: -6 },
+          consequence: "Your delay defeats the bill. Provinces reopen talks, but rights protections must wait. Voters blame Your Party for gridlock.",
+        },
+        {
+          id: 'amend', label: 'Amend', desc: "Add a provincial review conference.",
+          effects: { unity: -1, rights: 3, approval: 2 },
+          consequence: "The rival passes your amendment to add a provincial review conference. The conference eases tensions as new freedoms take effect. Voters credit Your Party for bargaining.",
+        },
+        {
+          id: 'own', label: 'Let Them Own It', desc: "Let the original bill pass and hold the rival accountable.",
+          effects: { unity: -7, rights: 5, approval: 6 },
+          consequence: "The rival passes the original bill. Courts enforce new freedoms while excluded provinces turn against Ottawa. A backlash shifts support to Your Party.",
+        },
+      ],
+    },
     term: 3,
     title: "Bringing the Constitution Home",
     context: "The British North America Act — Canada's constitution — is still a British law. You want to patriate it: bring it home, with a Canadian amending formula and a <em>Charter of Rights and Freedoms</em>. Eight premiers oppose you. Quebec has never signed the 1982 Constitution. This is the biggest constitutional moment since 1867.",
@@ -1176,6 +1242,11 @@ const DECISIONS = [
   },
   {
     year: 1984,
+    challenger: [
+      "Defend the Charter and argue for Canadian independence under a new government.",
+      "Offer voters an experienced alternative to the rival cabinet.",
+      "Put a new opposition leader at the head of the campaign.",
+    ],
     election: true,
     title: "Election of 1984",
     context: "You've been PM for 16 years. The economy has struggled. The NEP angered the West. Quebec is still out of the constitution. But you patriated the Constitution and gave Canadians the Charter. The voters are tired of you. <em>It's time.</em>",
@@ -1206,6 +1277,28 @@ const DECISIONS = [
   },
   {
     year: 1988,
+    bill: {
+      title: "Trade Bill",
+      context: "The Rival Government drops trade barriers immediately.",
+      stakes: "Exporters stand to gain as Canada loses control of key industries.",
+      choices: [
+        {
+          id: 'obstruct', label: 'Obstruct', desc: "Delay the vote until the bill dies.",
+          effects: { sovereign: 2, economy: -1, approval: -6 },
+          consequence: "Your delay defeats the bill. Canada secures domestic control of supply chains while exporters lose orders. Voters blame Your Party for gridlock.",
+        },
+        {
+          id: 'amend', label: 'Amend', desc: "Reserve strategic industries.",
+          effects: { sovereign: -1, economy: 3, approval: 2 },
+          consequence: "The rival passes your amendment to reserve strategic industries. Strategic firms stay Canadian as most exports gain market access. Voters credit Your Party for bargaining.",
+        },
+        {
+          id: 'own', label: 'Let Them Own It', desc: "Let the original bill pass and hold the rival accountable.",
+          effects: { sovereign: -7, economy: 5, approval: 6 },
+          consequence: "The rival passes the original bill. Exports surge while foreign buyers take control of critical industries. A backlash shifts support to Your Party.",
+        },
+      ],
+    },
     term: 4,
     title: "Free Trade with America",
     context: "The new Progressive Conservative government has negotiated a Free Trade Agreement with the United States. It's the defining issue of the era. Free traders say it will transform the economy. Critics say it's the <em>beginning of the end of Canadian sovereignty</em> — a slow absorption into the American orbit. The election is a referendum on free trade.",
@@ -1232,6 +1325,28 @@ const DECISIONS = [
   },
   {
     year: 1991,
+    bill: {
+      title: "Sales Tax Bill",
+      context: "The Rival Government extends the sales tax to necessities.",
+      stakes: "Reliable revenue could push families into hardship.",
+      choices: [
+        {
+          id: 'obstruct', label: 'Obstruct', desc: "Delay the vote until the bill dies.",
+          effects: { social: 2, economy: -1, approval: -6 },
+          consequence: "Your delay defeats the bill. Families rebuild savings, but the deficit widens. Voters blame Your Party for gridlock.",
+        },
+        {
+          id: 'amend', label: 'Amend', desc: "Rebate low-income households.",
+          effects: { social: -1, economy: 3, approval: 2 },
+          consequence: "The rival passes your amendment to rebate low-income households. Rebates shield poorer families while Ottawa collects new revenue. Voters credit Your Party for bargaining.",
+        },
+        {
+          id: 'own', label: 'Let Them Own It', desc: "Let the original bill pass and hold the rival accountable.",
+          effects: { social: -7, economy: 5, approval: 6 },
+          consequence: "The rival passes the original bill. Public finances recover as families cut back on essentials. A backlash shifts support to Your Party.",
+        },
+      ],
+    },
     term: 5,
     title: "The GST",
     context: "The government needs revenue. The deficit is enormous. The proposal: a 7% Goods and Services Tax on almost everything. It's deeply unpopular — every Canadian will see it on every receipt. But it will fund the social state for a generation.",
@@ -1496,6 +1611,28 @@ const DECISIONS = [
   },
   {
     year: 2018,
+    bill: {
+      title: "Cannabis Retail Bill",
+      context: "The Rival Government allows unrestricted cannabis advertising.",
+      stakes: "Commercial freedom could expose children to aggressive marketing.",
+      choices: [
+        {
+          id: 'obstruct', label: 'Obstruct', desc: "Delay the vote until the bill dies.",
+          effects: { social: 2, rights: -1, approval: -6 },
+          consequence: "Your delay defeats the bill. Youth prevention efforts gain ground while retailers face speech limits. Voters blame Your Party for gridlock.",
+        },
+        {
+          id: 'amend', label: 'Amend', desc: "Restrict youth-facing advertising.",
+          effects: { social: -1, rights: 3, approval: 2 },
+          consequence: "The rival passes your amendment to restrict youth-facing advertising. Retailers can advertise to adults with fewer ads reaching children. Voters credit Your Party for bargaining.",
+        },
+        {
+          id: 'own', label: 'Let Them Own It', desc: "Let the original bill pass and hold the rival accountable.",
+          effects: { social: -7, rights: 5, approval: 6 },
+          consequence: "The rival passes the original bill. Retailers speak freely as promotions drive up youth use. A backlash shifts support to Your Party.",
+        },
+      ],
+    },
     term: 12,
     title: "Cannabis Legalization",
     context: "You promised to legalize recreational cannabis. The first major country to do so. The arguments: end the black market, keep money away from organized crime, regulate quality, stop criminalizing young people. The opposition: it normalizes drug use, endangers youth, displeases the international community. <em>Canada would be the second country in the world, after Uruguay.</em>",
@@ -1522,6 +1659,28 @@ const DECISIONS = [
   },
   {
     year: 2019,
+    bill: {
+      title: "Carbon Levy Bill",
+      context: "The Rival Government charges for emissions without rebates.",
+      stakes: "Cleaner energy could come at a steep cost to households.",
+      choices: [
+        {
+          id: 'obstruct', label: 'Obstruct', desc: "Delay the vote until the bill dies.",
+          effects: { economy: 2, enviro: -1, approval: -6 },
+          consequence: "Your delay defeats the bill. Household spending rebounds while emissions climb. Voters blame Your Party for gridlock.",
+        },
+        {
+          id: 'amend', label: 'Amend', desc: "Return part of the levy to households.",
+          effects: { economy: -1, enviro: 3, approval: 2 },
+          consequence: "The rival passes your amendment to return part of the levy to households. Partial refunds soften the cost as households switch to cleaner fuels. Voters credit Your Party for bargaining.",
+        },
+        {
+          id: 'own', label: 'Let Them Own It', desc: "Let the original bill pass and hold the rival accountable.",
+          effects: { economy: -7, enviro: 5, approval: 6 },
+          consequence: "The rival passes the original bill. Emissions fall sharply as heating bills squeeze family budgets. A backlash shifts support to Your Party.",
+        },
+      ],
+    },
     term: 13,
     title: "The Carbon Tax",
     context: "You've implemented a national carbon price — $20 per tonne in 2019, rising to $50 by 2022, and $170 by 2030. It's the most controversial climate policy in Canadian history. Alberta calls it <em>'the second NEP.'</em> The Conservatives make it their central attack. But economists say it's the most efficient way to cut emissions. The revenue goes back to Canadians as a dividend check. <em>Six years from now, a new government will scrap the consumer fuel charge entirely — but right now, in 2019, you're setting the course.</em>",
@@ -1645,17 +1804,15 @@ const TUNING = {
   // the top button" is a dominant strategy that scores in the top band.
   shuffleChoices: true,
 
-  // Losing an election puts you in opposition: for the next N decisions you
-  // influence rather than decide, so your choice's effects are scaled down.
+  // Maximum rival bills after defeat (0 disables opposition, 1 or 2 enables it).
   oppositionYears: 2,
-  oppositionScale: 0.5,
 
   // Compute the headline "X% of players" stat by simulation instead of
   // asserting a number the game never measured.
   honestEndStat: true,
   endStatSamples: 20000,
 
-  // Resume an interrupted game (23 decisions is a long session on a phone).
+  // Resume an interrupted game (25 decisions is a long session on a phone).
   autosave: true,
 };
 
@@ -1782,16 +1939,21 @@ function shuffledOrder(n, rng) {
   return a;
 }
 
-/** Scale effects when governing from opposition. Never flips sign; never rounds to zero. */
-function scaleEffects(effects, scale) {
-  if (scale === 1) return { ...effects };
-  const out = {};
-  for (const [k, v] of Object.entries(effects)) {
-    if (v === 0) continue;
-    const s = v * scale;
-    out[k] = s > 0 ? Math.max(1, Math.round(s)) : Math.min(-1, Math.round(s));
+// Shared turn rules (also loaded by tools/load-game.mjs).
+function activeCard(d, remaining) {
+  if (!remaining || d.election || !d.bill) return d;
+  return { year: d.year, term: d.term, ...d.bill, opposition: true };
+}
+
+function resolveTurn(card, choice, approval, remaining, next, limit) {
+  const outcome = card.election ? resolveElection(card, choice, approval) : null;
+  const support = clamp(approval + (choice.effects?.approval ?? 0));
+  let opposition = 0;
+  if (outcome === 'lose') opposition = limit;
+  if (card.opposition && remaining > 1 && next) {
+    if (next.election || choice.id !== 'own' || support < 50) opposition = remaining - 1;
   }
-  return out;
+  return { outcome, opposition, approval: support };
 }
 
 function applyEffects(metrics, effects) {
@@ -1806,16 +1968,16 @@ function finalScore(metrics) {
 }
 
 /** Play an arbitrary path through the real rules. Used for the baseline and the end-screen stat. */
-function playPath(pickFn) {
+function playPath(pickFn, length = DECISIONS.length) {
   const metrics = START_METRICS();
   let opposition = 0;
-  DECISIONS.forEach((d, i) => {
-    const c = d.choices[pickFn(d, i)];
-    const scale = opposition > 0 ? TUNING.oppositionScale : 1;
-    applyEffects(metrics, scaleEffects(c.effects || {}, scale));
-    if (opposition > 0) opposition--;
-    if (d.election && resolveElection(d, c, metrics.approval) === 'lose') opposition = TUNING.oppositionYears;
-  });
+  for (let i = 0; i < length; i++) {
+    const d = DECISIONS[i];
+    const card = activeCard(d, opposition);
+    const choice = card.choices[pickFn(card, i)];
+    opposition = resolveTurn(card, choice, metrics.approval, opposition, DECISIONS[i + 1], TUNING.oppositionYears).opposition;
+    applyEffects(metrics, choice.effects || {});
+  }
   return metrics;
 }
 
@@ -1919,27 +2081,41 @@ function renderProgress() {
 }
 
 function choiceButtons(decision, handler) {
-  const order = state.orders[state.currentDecision];
+  const order = decision.opposition ? [0, 1, 2] : state.orders[state.currentDecision];
   return order.map((realIdx, slot) => {
     const c = decision.choices[realIdx];
     return `<button class="choice-button" data-action="${handler}" data-idx="${realIdx}">
       <span class="choice-key" aria-hidden="true">${slot + 1}</span>
       <span class="choice-label">${c.label}</span>
-      <span class="choice-desc">${c.desc}</span>
+      <span class="choice-desc">${decision.election && state.opposition ? (decision.challenger?.[realIdx] ?? 'Take this position into the campaign against the rival cabinet.') : c.desc}</span>
+      ${decision.opposition ? `<span class="preview">${Object.entries(c.effects).map(([k, v]) =>
+        METRICS.find(m => m.id === k).label + ' ' + (v > 0 ? '+' : '') + v).join(' · ')}</span>` : ''}
     </button>`;
   }).join('');
 }
 
-function renderDecision() {
-  const d = DECISIONS[state.currentDecision];
-  if (!d) { showEndScreen(); return; }
-  $('metrics-bar').hidden = false;
-  saveGame();
+function billNotice(d) {
+  const next = DECISIONS[state.currentDecision + 1];
+  const support = state.metrics.approval;
+  const gain = d.choices[2].effects.approval;
+  const projected = clamp(support + gain);
+  let rule = 'Your Party returns to office after this bill.';
+  if (state.opposition > 1) {
+    rule = next.election ? `The ${next.year} ballot decides control next, even after a backlash.`
+      : `Let Them Own It restores control at 50% Approval or higher. ${support}% + ${gain} → ${projected}%. ${projected >= 50 ? 'You would govern' : 'You would stay in opposition'} in ${next.year}.`;
+  }
+  return `<div class="opposition-note">Up to ${state.opposition} more bill${state.opposition === 1 ? '' : 's'}, including this one. Approval measures support for Your Party. ${rule}</div>`;
+}
 
+function renderDecision() {
+  const slot = DECISIONS[state.currentDecision];
+  if (!slot) { showEndScreen(); return; }
+  if (!Number.isInteger(state.opposition) || state.opposition < 0 || state.opposition > TUNING.oppositionYears ||
+      (!slot.election && !slot.bill)) state.opposition = 0;
+  const d = activeCard(slot, state.opposition);
   $('current-year').textContent = d.year;
-  $('term-info').innerHTML = d.election
-    ? 'Election Year'
-    : `Term ${d.term ?? '—'}${state.opposition > 0 ? ' · <span class="opposition-tag">In Opposition</span>' : ''}`;
+  $('term-info').textContent = (d.election ? 'Election Year' : 'Term ' + (d.term ?? '—')) +
+    (state.opposition ? ' · In Opposition' : ' · Your Party governs');
 
   const container = $('decision-container');
   if (d.election) { renderElection(d, container); return; }
@@ -1947,8 +2123,8 @@ function renderDecision() {
   container.innerHTML = `<div class="decision-card">
     <div class="decision-year">${d.year}</div>
     <h2 class="decision-title">${d.title}</h2>
-    <div class="decision-context">${d.context}</div>
-    ${state.opposition > 0 ? `<div class="opposition-note">You are not in government. You can shape this — you cannot decide it. Your choice lands at ${Math.round(TUNING.oppositionScale * 100)}% strength.</div>` : ''}
+    <div class="decision-context">${d.context}${d.opposition ? ' ' + d.stakes : ''}</div>
+    ${d.opposition ? billNotice(d) : ''}
     ${choiceButtons(d, 'choose')}
   </div>`;
 
@@ -1968,7 +2144,9 @@ function renderElection(d, container) {
       <div class="election-stat"><div class="stat-num">${approval}%</div><div class="stat-label">Approval</div></div>
       <div class="election-stat"><div class="stat-num">${needed}%</div><div class="stat-label">Needed to Win</div></div>
     </div>
-    <div class="decision-context">${d.context}</div>
+    <div class="decision-context">${state.opposition
+      ? 'The Rival Government faces Your Party at the polls. Choose how to campaign for a return to office.'
+      : d.context}</div>
     ${choiceButtons(d, 'elect')}
   </div>`;
   renderMetrics();
@@ -1978,10 +2156,10 @@ function renderElection(d, container) {
 
 function showConsequence({ year, text, effects, banner, bannerClass, cta }) {
   const changes = Object.entries(effects)
-    .filter(([, v]) => v !== 0)
     .map(([k, v]) => {
       const m = METRICS.find((x) => x.id === k);
       if (!m) return '';
+      if (!v) return `<span class="metric-change">${m.label} unchanged (at limit)</span>`;
       return `<span class="metric-change ${v > 0 ? 'positive' : 'negative'}">${m.label} ${v > 0 ? '+' : ''}${v}</span>`;
     }).join('');
 
@@ -2000,49 +2178,50 @@ function showConsequence({ year, text, effects, banner, bannerClass, cta }) {
 }
 
 function chooseOption(idx) {
-  const d = DECISIONS[state.currentDecision];
+  const i = state.currentDecision;
+  if (!DECISIONS[i]) return;
+  const d = activeCard(DECISIONS[i], state.opposition);
   const c = d.choices[idx];
-  const scale = state.opposition > 0 ? TUNING.oppositionScale : 1;
-  const applied = scaleEffects(c.effects || {}, scale);
+  if (!Number.isInteger(idx) || !c || !$('decision-container').querySelector('.choice-button')) return;
 
-  applyEffects(state.metrics, applied);
-  state.history.push({ year: d.year, title: d.title, action: c.label, kind: 'decision', opposition: state.opposition > 0 });
-  if (state.opposition > 0) state.opposition--;
+  const next = DECISIONS[i + 1];
+  const previous = state.opposition;
+  const { outcome, opposition } = resolveTurn(d, c, state.metrics.approval, previous, next, TUNING.oppositionYears);
+  const before = { ...state.metrics };
+  applyEffects(state.metrics, c.effects || {});
+  const effects = Object.fromEntries(Object.keys(c.effects || {}).map(k => [k, state.metrics[k] - before[k]]));
+  const row = { year: d.year, title: d.title, action: c.label, kind: 'decision' };
+  let text = c.consequence;
+  let banner;
+  if (outcome) {
+    row.kind = 'election';
+    row.outcome = outcome;
+    if (outcome === 'lose') {
+      state.electionsLost++;
+      banner = 'DEFEATED';
+      text = opposition
+        ? `The Rival Government ${previous ? 'retains' : 'takes'} office. Your Party is in opposition for up to ${opposition} bill${opposition === 1 ? '' : 's'}, or until the next ballot if sooner.`
+        : 'Your campaign fails. Opposition turns are disabled. Your Party governs the next scene.';
+    } else {
+      state.electionsWon++;
+      banner = outcome === 'minority' ? 'MINORITY GOVERNMENT' : previous ? 'ELECTED' : 'RE-ELECTED';
+      if (previous) text = 'Your Party returns to office and forms a ' + (outcome === 'minority' ? 'minority' : 'majority') + ' government.';
+    }
+  } else if (d.opposition) {
+    row.opposition = true;
+    const transfer = !next ? 'The timeline ends here.' : opposition
+      ? (next.election ? `Your Party challenges the Rival Government in ${next.year}.` : 'The Rival Government brings another bill next.')
+      : `${previous > 1 ? 'The backlash brings down the rival.' : 'The rival loses office between scenes.'} Your Party governs in ${next.year}.`;
+    row.detail = text + ' ' + transfer;
+    text = row.detail;
+  }
+
+  state.opposition = opposition;
+  state.history.push(row);
   state.currentDecision++;
   saveGame();
-
-  showConsequence({ year: d.year, text: c.consequence, effects: applied });
-}
-
-function chooseElection(idx) {
-  const d = DECISIONS[state.currentDecision];
-  const c = d.choices[idx];
-  const outcome = resolveElection(d, c, state.metrics.approval);
-
-  const scale = state.opposition > 0 ? TUNING.oppositionScale : 1;
-  const applied = scaleEffects(c.effects || {}, scale);
-  applyEffects(state.metrics, applied);
-  if (state.opposition > 0) state.opposition--;
-
-  const copy = {
-    lose: { banner: 'DEFEATED', bannerClass: 'lose', cta: 'The country moves on →' },
-    minority: { banner: 'MINORITY GOVERNMENT', bannerClass: 'minority', cta: 'Governing continues →' },
-    win: { banner: 'RE-ELECTED', bannerClass: 'win', cta: 'Your mandate continues →' },
-  }[outcome];
-
-  if (outcome === 'lose') { state.electionsLost++; state.opposition = TUNING.oppositionYears; }
-  else state.electionsWon++;
-
-  // Elections are decisions too — they belong in the log.
-  state.history.push({ year: d.year, title: d.title, action: c.label, kind: 'election', outcome });
-  state.currentDecision++;
-  saveGame();
-
-  const tail = outcome === 'lose' && TUNING.oppositionYears > 0
-    ? `<p class="opposition-note">You sit in opposition for the next ${TUNING.oppositionYears} decisions. You will still be asked — but you will not be obeyed.</p>`
-    : '';
-
-  showConsequence({ year: d.year, text: c.consequence + tail, effects: applied, ...copy });
+  $('term-info').textContent = opposition ? 'In Opposition · Rival Government' : 'Your Party governs';
+  showConsequence({ year: d.year, text, effects, banner, bannerClass: outcome });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2145,9 +2324,9 @@ function showEndScreen() {
   // History log lives in its own container so replaying can't stack copies of it.
   $('history-log').innerHTML = '<h3>Your Decisions</h3>' + state.history.map((h) => {
     const tag = h.kind === 'election'
-      ? `<span class="he-outcome ${h.outcome}">${h.outcome}</span>`
+      ? `<span class="he-outcome ${esc(h.outcome)}">${esc(h.outcome)}</span>`
       : (h.opposition ? '<span class="he-outcome opp">opposition</span>' : '');
-    return `<div class="history-entry"><span class="he-year">${h.year}</span> · <span class="he-action">${esc(h.title)}: ${esc(h.action)}</span> ${tag}</div>`;
+    return `<div class="history-entry"><span class="he-year">${esc(h.year)}</span> · <span class="he-action">${esc(h.title)}: ${esc(h.action)}${h.detail ? ' — ' + esc(h.detail) : ''}</span> ${tag}</div>`;
   }).join('');
 
   $('seed-label').textContent = state.seed.toString(36);
@@ -2494,6 +2673,7 @@ function showScreen(id) {
 }
 
 function startGame(seed) {
+  clearSave();
   const urlSeed = new URLSearchParams(location.search).get('seed');
   resetState(seed ?? (urlSeed ? parseInt(urlSeed, 36) >>> 0 : undefined));
   showScreen('game-screen');
@@ -2528,9 +2708,9 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const a = el.dataset.action;
-  if (a === 'choose') chooseOption(Number(el.dataset.idx));
-  else if (a === 'elect') chooseElection(Number(el.dataset.idx));
-  else if (a === 'continue') renderDecision();
+  if (a === 'choose' || a === 'elect') {
+    if (/^[0-2]$/.test(el.dataset.idx)) chooseOption(Number(el.dataset.idx));
+  } else if (a === 'continue') renderDecision();
   else if (a === 'start') startGame();
   else if (a === 'start-slice') startSliceGame();
   else if (a === 'slice-choose') chooseSliceOption(Number(el.dataset.idx));
@@ -2542,10 +2722,11 @@ document.addEventListener('click', (e) => {
 });
 
 // Number keys pick a choice; that is a real accessibility and speed win
-// on a game that asks for 23 clicks in a row.
+// on a game that asks for 25 clicks in a row.
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if ($('game-screen').style.display === 'none') return;
+  if (e.repeat && /^[1-3]$|^Enter$|^ $/.test(e.key)) { e.preventDefault(); return; }
   const buttons = [...document.querySelectorAll('.choice-button')];
   if (buttons.length && /^[1-9]$/.test(e.key)) {
     const b = buttons[Number(e.key) - 1];
