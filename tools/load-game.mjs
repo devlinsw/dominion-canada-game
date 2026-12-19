@@ -51,6 +51,12 @@ export function loadGame(htmlPath = path.join(REPO, 'index.html')) {
   let HISTORICAL_PATH = null, TUNING = DEFAULT_TUNING;
   try { HISTORICAL_PATH = extractLiteral(src, 'HISTORICAL_PATH'); } catch { /* pre-patch file */ }
   try { TUNING = { ...DEFAULT_TUNING, ...extractLiteral(src, 'TUNING') }; } catch { /* pre-patch file */ }
+  const core = src.slice(src.indexOf('const START_METRICS ='), src.indexOf('const HISTORICAL_METRICS ='));
+  const create = vm.runInNewContext(`(DECISIONS, TUNING, SCORE_METRICS) => {
+    ${core}
+    return { playPath, finalScore };
+  }`);
+  engines.set(DECISIONS, { create, tuning: TUNING, engine: create(DECISIONS, TUNING, SCORE_METRICS) });
   return { src, DECISIONS, METRICS, HISTORICAL_PATH, TUNING };
 }
 
@@ -58,42 +64,18 @@ export const SCORE_METRICS = ['unity', 'economy', 'rights', 'enviro', 'sovereign
 export const ALL_METRICS = [...SCORE_METRICS, 'approval'];
 export const clamp = (v) => Math.max(0, Math.min(100, v));
 
-/**
- * These three are byte-for-byte the same rules as the engine in index.html.
- * tools/game.test.mjs asserts the two agree, so a change to one that isn't
- * mirrored in the other fails CI rather than silently skewing the analysis.
- */
-export function scaleEffects(effects, scale) {
-  if (scale === 1) return { ...effects };
-  const out = {};
-  for (const [k, v] of Object.entries(effects)) {
-    if (v === 0) continue;
-    const s = v * scale;
-    out[k] = s > 0 ? Math.max(1, Math.round(s)) : Math.min(-1, Math.round(s));
-  }
-  return out;
-}
+// Compile once per extracted timeline, including content validation.
+const engines = new WeakMap();
 
-export function resolveElection(decision, choice, approvalAtBallot) {
-  const needed = decision.approvalNeeded ?? 30;
-  if (choice.result === 'lose') return 'lose';
-  if (approvalAtBallot < needed) return 'lose';
-  return choice.result === 'minority' ? 'minority' : 'win';
-}
-
-/** Play a full game given a chooser(decision, index) -> choiceIndex. */
-export function simulate(DECISIONS, chooser, TUNING = DEFAULT_TUNING) {
-  const m = Object.fromEntries(ALL_METRICS.map((k) => [k, 50]));
+export function simulate(DECISIONS, chooser, tuning) {
+  const loaded = engines.get(DECISIONS);
+  const engine = !tuning || loaded.tuning === tuning ? loaded.engine
+    : loaded.create(DECISIONS, tuning, SCORE_METRICS);
   const picks = [];
-  let opposition = 0;
-  DECISIONS.forEach((d, i) => {
-    const ci = chooser(d, i);
-    picks.push(ci);
-    const c = d.choices[ci];
-    const eff = scaleEffects(c.effects || {}, opposition > 0 ? TUNING.oppositionScale : 1);
-    for (const [k, v] of Object.entries(eff)) if (k in m) m[k] = clamp(m[k] + v);
-    if (opposition > 0) opposition--;
-    if (d.election && resolveElection(d, c, m.approval) === 'lose') opposition = TUNING.oppositionYears;
+  const metrics = engine.playPath((d, i) => {
+    const pick = chooser(d, i);
+    picks.push(pick);
+    return pick;
   });
-  return { metrics: m, picks, score: SCORE_METRICS.reduce((a, k) => a + m[k], 0) / 6 };
+  return { metrics, picks, score: engine.finalScore(metrics) };
 }

@@ -2,7 +2,7 @@
 
 **Replay Canada, 1968–2030.**
 
-You are elected Prime Minister in April 1968. You face 23 real decisions — the
+You are elected Prime Minister in April 1968. You face 25 decisions — the
 Official Languages Act, the October Crisis, the NEP, patriation, free trade, two
 Quebec referendums, Kyoto, the oil sands, CERB, the Trump tariffs — and four
 elections. Then you find out what your Canada looks like in 2030.
@@ -34,8 +34,8 @@ hand. Change `index.html`, then run `npm run docs`.
 
 ```bash
 npm install       # jsdom, for the DOM tests
-npm test          # 81 integration checks, driving the real page
-npm run balance   # exhaustive balance report
+npm test          # DOM integration and deterministic path tests
+npm run balance   # static analysis and sampled balance report
 npm run check     # everything, exits nonzero on regression — use this in CI
 npm run docs      # regenerate the derived files
 npm run suggest   # minimal edits for outstanding balance findings
@@ -81,23 +81,19 @@ Economy recovers to 40, the authored Tight or Room stance returns.
 
 ### The tooling
 
-The decision tree is small enough to analyze exhaustively. Because metrics
-evolve independently, a per-metric DP over 0–100 covers **all ~1.9 × 10¹⁰
-playthroughs exactly** — no sampling. `tools/balance.mjs` uses this to report:
+Earlier choices can open up to three pending consequences. Each countdown
+includes the target decision and counts elections. On the due screen, each
+option explains its modifier and the total change after opposition and bounds.
+The decision log preserves settled files. Autosaves replay from the seed and
+canonical picks. Older saves keep past results and carry forward future files.
 
-- reachable range and controllable swing for every metric
-- whether each election's approval gate can ever actually bind
-- the best and worst achievable score (beam search)
-- what the real historical timeline scores under the same rules
-- the full distribution of random play
-- every strictly dominated choice
-- per-decision leverage
+Ranges, election gates, beam search, dominance and leverage use base effects
+only. History can change those estimates. Historical runs and random samples
+use the page’s full turn calculation, extracted by `tools/load-game.mjs`.
 
-`npm run check` turns these into assertions against a recorded baseline (`tools/balance-baseline.json`), so it fails on **new** problems while the three open content findings stay tracked rather than re-litigated. Clear one after fixing it with `node tools/balance.mjs --check --accept`. It, so a content edit that quietly
-creates a dead choice or a decorative election fails CI instead of shipping.
-
-`tools/load-game.mjs` holds the rules once; `tools/game.test.mjs` asserts the
-analyzer and the page compute identical outcomes, so the two can't drift.
+`npm run check` compares findings against `tools/balance-baseline.json`, checks
+generated files and runs the DOM tests. Those tests also compare page results
+with the analyzer on historical, fixed and seeded paths.
 
 ### Tuning
 

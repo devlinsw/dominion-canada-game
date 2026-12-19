@@ -67,6 +67,7 @@ group('BUG 1 · header term counter tracks the authored timeline');
   const seen = play(ctx);
   const D = ctx.D();
   ok(seen.length === D.length, 'every decision was rendered', `${seen.length}/${D.length}`);
+  ok(!ctx.w.localStorage.getItem("dominion.save.v1"), "end screen clears the checkpoint");
   const mismatches = D
     .map((d, i) => ({ d, i }))
     .filter(({ d }) => !d.election)
@@ -596,6 +597,139 @@ group('Issue #2 · Political Capital, crises, and fiscal stance');
   reachGST(cuts, 'Ratify the agreement');
   pick(cuts, 'Cut spending instead');
   ok(sliceState(cuts).fiscalStance === 'Room', 'spending cuts set the fiscal stance to Room');
+}
+
+group('Pending consequences · all paths and deadlines');
+{
+  const { ev, w, doc, S } = boot();
+  const { loadGame, simulate } = await import('./load-game.mjs');
+  const { DECISIONS, TUNING } = loadGame();
+  const keys = ['languageDeferred', 'sunsetOversight', 'multiculturalismRejected', 'renewalPromised'];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const turn = ev('turn');
+  const start = ev('freshState');
+  const prefix = (picks, n, legacy = false) => picks.slice(0, n).reduce((s, p) => turn(s, p, legacy), start(42));
+  const full = [1, 2, 1, 0, 0, 0, 0, 0, 0];
+  for (let mask = 0; mask < 8; mask++) for (const ballot of [0, 1]) for (const answer of [0, 1, 2]) {
+    const picks = DECISIONS.map((_, i) => i < 3 && (mask & (1 << i)) ? full[i] :
+      i === 7 ? ballot : i === 8 ? answer : 0);
+    const expected = simulate(DECISIONS, (_, i) => picks[i], TUNING);
+    let valid = true;
+    for (const seed of [1, 42]) {
+      let run = start(seed);
+      for (const [i, pick] of picks.entries()) {
+        const due = run.pending.filter(k => ev('RULES').get(k).due === i);
+        run = turn(run, pick);
+        const row = run.history[i];
+        const flags = keys.filter((_, j) => j < 3 ? j <= i && (mask & (1 << j)) : i >= 7 && !ballot);
+        const pending = flags.filter(k => i < (k === keys[0] ? 7 : 8));
+        valid &&= run.currentDecision === i + 1 && run.orders[i].length >= 2 &&
+          run.history.length === i + 1 && same(row.settled.map(x => x.key), due) &&
+          same(Object.keys(run.flags), flags) && same(run.pending, pending) && pending.length <= 3;
+        if (i === 7 && !ballot) valid &&= row.net.unity === (mask & 1 ? 6 : 8);
+        if (i === 8 && !ballot && mask === 7) valid &&= row.net.unity === [-10, 7, 0][answer] &&
+          (answer !== 0 || row.net.rights === 14) && (answer !== 2 || row.net.social === -2);
+        if (i === 8 && ballot && !answer && (mask & 2)) valid &&= row.net.rights === 7;
+      }
+      valid &&= same(run.metrics, expected.metrics) && !run.pending.length;
+    }
+    ok(valid, `subset ${mask}, referendum #${ballot + 1}, Constitution #${answer + 1}`);
+  }
+  for (const seed of [1, 42]) {
+    const random = ev('mulberry32')(seed);
+    const picks = DECISIONS.map(d => Math.floor(random() * d.choices.length));
+    const expected = simulate(DECISIONS, (_, i) => picks[i], TUNING);
+    ev(`startGame(${seed})`);
+    for (const [i, pick] of picks.entries()) {
+      click(doc, `.choice-button[data-idx="${pick}"]`);
+      if (i === picks.length - 1) break;
+      if ([6, 7, 8].includes(i)) ev('resumeGame()');
+      else click(doc, '.continue-button');
+    }
+    ok(same(S().metrics, expected.metrics) && same(S().metrics, ev('playPath')((_, i) => picks[i])) &&
+      same(S(), picks.reduce((run, pick) => turn(run, pick), start(seed))),
+      `seed ${seed} agrees across resumed DOM, uninterrupted replay, playPath and loader`);
+  }
+  const validate = ev('indexRules');
+  for (const alter of [
+    r => { r.target = 'society'; }, r => { r.metric = 'missing'; },
+    r => { delete r.options.abstain; }, r => { r.options.campaign.delta = 0.5; },
+    r => { r.key = 'sunsetOversight'; },
+  ]) {
+    const copy = structuredClone(DECISIONS);
+    alter(copy[0].choices[1].rule);
+    let rejected = false;
+    try { validate(copy); } catch { rejected = true; }
+    ok(rejected, 'reject invalid content ' + alter);
+  }
+  const crowded = structuredClone(DECISIONS);
+  crowded[3].id = 'extra';
+  crowded[3].choices[0].id = 'extra-option';
+  crowded[3].choices[0].rule = { ...crowded[0].choices[1].rule, key: 'fourth' };
+  let overflow = false;
+  try { validate(crowded); } catch (error) { overflow = /Too many pending/.test(error.message); }
+  ok(overflow, 'reject a fourth overlapping file');
+
+  const before = prefix(full, 7);
+  for (const approval of [27, 28]) {
+    const result = turn({ ...before, metrics: { ...before.metrics, approval } }, 0);
+    ok(result.history[7].outcome === (approval === 27 ? 'lose' : 'win') &&
+      !!result.flags.renewalPromised === (approval === 28), 'pre-effect approval ' + approval);
+  }
+  const lost = turn(before, 1);
+  lost.metrics.rights = 98;
+  ok(turn(lost, 0).history[8].net.rights === 2, 'opposition and bounds applied to combined effect');
+
+  const read = data => {
+    w.localStorage.setItem('dominion.save.v1', JSON.stringify(data));
+    return ev('loadSave()');
+  };
+  for (const n of [3, 7, 8, 9]) {
+    const run = prefix(full, n);
+    ok(same(read(run), run), 'checkpoint ' + n);
+    const { version, legacyLength, flags, pending, ...old } = prefix(full, n, true);
+    old.history = old.history.map(({ pick, opened, settled, net, ...h }) => h);
+    const migrated = read(old);
+    ok(migrated?.legacyLength === n && same(migrated.metrics, old.metrics) &&
+      same(migrated.pending, run.pending) && same(read(migrated), migrated) &&
+      same(read(turn(migrated, 0)), turn(migrated, 0)), 'legacy boundary ' + n);
+    old.history[0].action += '?';
+    ok(!read(old), 'unrecognized legacy pick rejected');
+  }
+  for (const patch of [{ version: 3 }, { seed: -1 }, { pending: [keys[0], keys[0]] },
+    { pending: ['unknown'] }, { flags: {} }, { orders: before.orders.map(() => [0, 0]) },
+    { metrics: { ...before.metrics, approval: 1 } }, { electionsLost: 99 }])
+    ok(!read({ ...before, ...patch }), 'reject corrupt ' + Object.keys(patch)[0]);
+  ok(!read({ ...prefix(full, 9), pending: [keys[0]] }), 'reject stale file');
+
+  ev('startGame(42)');
+  const queue = () => doc.querySelector('#dossiers').textContent;
+  for (const [i, pick] of full.entries()) {
+    click(doc, `.choice-button[data-idx="${pick}"]`);
+    if (i <= 2) ok(same([...queue().matchAll(/(\d+) decisions left/g)].map(m => +m[1]),
+      [[7], [6, 7], [5, 6, 6]][i]), 'receipt countdown ' + i);
+    if (i === 6 || i === 7) ok(queue().includes('Due next'), 'receipt marks next deadline');
+    ok(same(S(), ev('loadSave()')), 'receipt saved at ' + i);
+    click(doc, '.continue-button');
+    if (i === 6) {
+      const preview = idx => doc.querySelector(`.choice-button[data-idx="${idx}"]`).textContent;
+      ok(preview(0).includes('Modifier -2 unity. Total +6 unity.') &&
+        preview(1).includes('Modifier 0 unity.'), 'campaign preview shows adjusted and neutral options');
+    }
+    if (i === 7) {
+      const charter = doc.querySelector('.choice-button[data-idx="0"]').textContent;
+      ok(charter.includes('Promise broken') && charter.includes('Total -10 unity') &&
+        charter.includes('Total +14 rights'), 'Charter preview combines simultaneous settlements');
+    }
+    if (i === 5) ok(queue().includes('2 decisions left'), 'energy countdown');
+    if (i === 6 || i === 7) ok(queue().includes('Due now'), 'target deadline');
+  }
+  ok(same(S(), prefix(full, 9)) && queue().includes('No pending'), 'DOM agrees with canonical turns');
+  Object.defineProperty(w, 'localStorage', { get() { throw Error('blocked'); } });
+  ev('startGame(1)');
+  click(doc, '.choice-button');
+  ok(S().history.length === 1 && !ev('loadSave()'), 'storage is optional');
+  w.close();
 }
 
 console.log(`\n${'─'.repeat(60)}`);
