@@ -21,14 +21,15 @@ const out = [];
 const say = (s = '') => { if (!JSON_OUT) console.log(s); out.push(s); };
 const rule = (t) => { say(''); say('─'.repeat(72)); say(t); say('─'.repeat(72)); };
 
-const report = {};
+const report = { scope: 'Ranges, beam search, dominance and leverage use base effects only. Earlier decisions can change later effects.' };
+say(report.scope);
 const failures = [];
 const assert = (ok, msg) => { if (!ok) failures.push(msg); return ok; };
 
 // ── 1. Exact reachable range per metric ──────────────────────────────────────
 // Metrics evolve independently (each choice's effect on metric M depends only on
 // M's own value), so a per-metric DP over 0..100 is EXACT across all ~1.9e10 paths.
-rule('1 · REACHABLE RANGE PER METRIC  (exact DP over every possible playthrough)');
+rule('1 · REACHABLE RANGE PER METRIC  (base effects only)');
 report.ranges = {};
 for (const m of ALL_METRICS) {
   let reach = new Set([50]);
@@ -72,7 +73,7 @@ report.elections = [];
 }
 
 // ── 3. Best / worst achievable score (beam search) ───────────────────────────
-rule('3 · SCORE ENVELOPE  (beam search, width 200k — effectively exact here)');
+rule('3 · SCORE ENVELOPE  (beam search, width 200k, base effects only)');
 function beam(maximize, width = 200_000) {
   let states = new Map([[SCORE_METRICS.map(() => 50).join(','), { v: SCORE_METRICS.map(() => 50), p: [] }]]);
   for (const d of DECISIONS) {
@@ -99,8 +100,8 @@ function beam(maximize, width = 200_000) {
 }
 report.maxScore = beam(true);
 report.minScore = beam(false);
-say(`  best possible  ${report.maxScore.score.toFixed(2)}   ${JSON.stringify(report.maxScore.metrics)}`);
-say(`  worst possible ${report.minScore.score.toFixed(2)}   ${JSON.stringify(report.minScore.metrics)}`);
+say(`  highest found  ${report.maxScore.score.toFixed(2)}   ${JSON.stringify(report.maxScore.metrics)}`);
+say(`  lowest found   ${report.minScore.score.toFixed(2)}   ${JSON.stringify(report.minScore.metrics)}`);
 
 // ── 4. Historical baseline ───────────────────────────────────────────────────
 rule('4 · HISTORICAL BASELINE  (what does the real timeline score, in the game\'s own units?)');
@@ -159,7 +160,7 @@ say(TUNING.shuffleChoices
   : '  ⚠ choices are NOT shuffled: the above is a live exploit');
 
 // ── 7. Strictly dominated choices ────────────────────────────────────────────
-rule('7 · STRICTLY DOMINATED CHOICES  (never rational to pick → dead options)');
+rule('7 · STRICTLY DOMINATED CHOICES  (base effects only)');
 report.dominated = [];
 for (const d of DECISIONS) {
   const eff = d.choices.map((c) => c.effects || {});
@@ -177,7 +178,7 @@ for (const d of DECISIONS) {
 say(`  ${report.dominated.length} of ${DECISIONS.reduce((a, d) => a + d.choices.length, 0)} choices are strictly dominated.`);
 
 // ── 8. Decision leverage ─────────────────────────────────────────────────────
-rule('8 · DECISION LEVERAGE  (best-minus-worst choice, per decision)');
+rule('8 · DECISION LEVERAGE  (base effects only, best minus worst)');
 report.leverage = DECISIONS.map((d) => ({
   year: d.year, title: d.title,
   spread: (() => {

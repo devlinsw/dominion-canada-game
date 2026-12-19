@@ -1,5 +1,6 @@
 [
   {
+    "id": "society",
     "index": 0,
     "year": 1968,
     "term": 1,
@@ -26,6 +27,23 @@
         "is_historical": true
       },
       {
+        "id": "delay",
+        "rule": {
+          "key": "languageDeferred",
+          "name": "Language policy",
+          "target": "referendum",
+          "metric": "unity",
+          "options": {
+            "campaign": {
+              "delta": -2,
+              "reason": "Shelving language reform weakened Ottawa’s pitch."
+            },
+            "abstain": {
+              "delta": 0,
+              "reason": "Standing aside leaves language policy out of the campaign."
+            }
+          }
+        },
         "index": 1,
         "label": "Delay — focus on the economy instead",
         "desc": "Quebec can wait. Prioritize economic growth and national unity through prosperity, not language politics.",
@@ -59,6 +77,7 @@
     ]
   },
   {
+    "id": "october",
     "index": 1,
     "year": 1970,
     "term": 1,
@@ -101,6 +120,27 @@
         "is_historical": false
       },
       {
+        "id": "sunset",
+        "rule": {
+          "key": "sunsetOversight",
+          "name": "Emergency oversight",
+          "target": "constitution",
+          "metric": "rights",
+          "options": {
+            "charter": {
+              "delta": 2,
+              "reason": "The sunset clause lends credibility to immediate Charter protection."
+            },
+            "negotiate": {
+              "delta": 0,
+              "reason": "Delay forfeits the benefit of earlier oversight."
+            },
+            "omit": {
+              "delta": 0,
+              "reason": "Without a Charter, earlier oversight adds no protection."
+            }
+          }
+        },
         "index": 2,
         "label": "Invoke the Act but with a sunset clause",
         "desc": "Emergency powers for 30 days only, with judicial oversight. A middle path.",
@@ -119,6 +159,7 @@
     ]
   },
   {
+    "id": "culture",
     "index": 2,
     "year": 1971,
     "term": 1,
@@ -145,6 +186,27 @@
         "is_historical": true
       },
       {
+        "id": "reject",
+        "rule": {
+          "key": "multiculturalismRejected",
+          "name": "Inclusion",
+          "target": "constitution",
+          "metric": "social",
+          "options": {
+            "charter": {
+              "delta": 0,
+              "reason": "The Charter safeguards communities excluded in 1971."
+            },
+            "negotiate": {
+              "delta": 0,
+              "reason": "Negotiations keep safeguards open for excluded communities."
+            },
+            "omit": {
+              "delta": -2,
+              "reason": "Communities excluded in 1971 lose another safeguard."
+            }
+          }
+        },
         "index": 1,
         "label": "Bilingualism is enough — reject multiculturalism",
         "desc": "Canada is two founding peoples. Adding more complicates the compact.",
@@ -385,6 +447,7 @@
     ]
   },
   {
+    "id": "referendum",
     "index": 7,
     "year": 1980,
     "term": null,
@@ -395,6 +458,29 @@
     "context": "May 1980. Quebec Premier René Lévesque has called a referendum on sovereignty-association. The question: should Quebec negotiate a new relationship with the rest of Canada? You're a federalist from Montreal. How hard do you campaign?",
     "choices": [
       {
+        "id": "campaign",
+        "rule": {
+          "key": "renewalPromised",
+          "name": "Quebec consent",
+          "outcome": "win",
+          "target": "constitution",
+          "metric": "unity",
+          "options": {
+            "charter": {
+              "delta": -2,
+              "reason": "Promise broken. You proceed without Quebec’s consent."
+            },
+            "negotiate": {
+              "delta": 2,
+              "reason": "Promise kept. You wait for Quebec’s consent."
+            },
+            "omit": {
+              "delta": -2,
+              "reason": "Promise broken. Quebec has yet to agree."
+            }
+          }
+        },
+        "defeat": "Your appeals fall short. Defeat leaves you without a mandate for constitutional renewal.",
         "index": 0,
         "label": "Campaign hard — 'My country is my country'",
         "desc": "Personal appeals, emotional speeches, promise constitutional renewal. Fight for Canada.",
@@ -409,6 +495,7 @@
         "is_historical": true
       },
       {
+        "id": "abstain",
         "index": 1,
         "label": "Let Quebecers decide for themselves",
         "desc": "This is Quebec's democratic right. A freer process means a more legitimate result, whichever way it goes.",
@@ -427,6 +514,7 @@
     ]
   },
   {
+    "id": "constitution",
     "index": 8,
     "year": 1982,
     "term": 3,
@@ -437,6 +525,7 @@
     "context": "The British North America Act — Canada's constitution — is still a British law. You want to patriate it: bring it home, with a Canadian amending formula and a <em>Charter of Rights and Freedoms</em>. Eight premiers oppose you. Quebec has never signed the 1982 Constitution. This is the biggest constitutional moment since 1867.",
     "choices": [
       {
+        "id": "charter",
         "index": 0,
         "label": "Patriate with the Charter — with or without Quebec",
         "desc": "The Kitchen Accord: cut a deal with the other premiers, leave Quebec out. The Charter transforms Canada.",
@@ -453,6 +542,7 @@
         "is_historical": true
       },
       {
+        "id": "negotiate",
         "index": 1,
         "label": "Negotiate until Quebec agrees",
         "desc": "No constitution without Quebec's consent. Even if it takes years.",
@@ -468,6 +558,7 @@
         "is_historical": false
       },
       {
+        "id": "omit",
         "index": 2,
         "label": "Patriate without the Charter",
         "desc": "Bring the constitution home, but leave rights out of it. Let legislatures decide.",
