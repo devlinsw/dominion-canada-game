@@ -10,7 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadGame, simulate, clamp, SCORE_METRICS, ALL_METRICS, REPO } from './load-game.mjs';
+import { loadGame, simulate, activeCard, resolveTurn, reachableBallots, clamp, SCORE_METRICS, ALL_METRICS, REPO } from './load-game.mjs';
 
 const args = new Set(process.argv.slice(2));
 const CHECK = args.has('--check');
@@ -29,7 +29,7 @@ const assert = (ok, msg) => { if (!ok) failures.push(msg); return ok; };
 // ── 1. Exact reachable range per metric ──────────────────────────────────────
 // Metrics evolve independently (each choice's effect on metric M depends only on
 // M's own value), so a per-metric DP over 0..100 is EXACT across all ~1.9e10 paths.
-rule('1 · REACHABLE RANGE PER METRIC  (base effects only)');
+rule('1 · REACHABLE RANGE PER METRIC  (government cards only, ignoring transfers)');
 report.ranges = {};
 for (const m of ALL_METRICS) {
   let reach = new Set([50]);
@@ -52,39 +52,33 @@ for (const m of ALL_METRICS) {
 // ── 2. Election gates ────────────────────────────────────────────────────────
 rule('2 · ELECTION GATES  (is the approval threshold ever actually binding?)');
 report.elections = [];
-{
-  let reach = new Set([50]);
-  for (const d of DECISIONS) {
-    if (d.election) {
-      const need = d.approvalNeeded ?? 30;
-      const lo = Math.min(...reach), hi = Math.max(...reach);
-      const canFail = [...reach].some((v) => v < need);
-      const scripted = d.choices.every((c) => c.result === 'lose');
-      const noWinPath = !d.choices.some((c) => c.result === 'win');
-      report.elections.push({ year: d.year, need, lo, hi, canFail, scripted, noWinPath });
-      say(`  ${d.year}  need ≥${String(need).padStart(2)}%   approval reachable [${lo}, ${hi}]   ` +
-          (canFail ? 'gate can bind' : '⚠ GATE CAN NEVER BIND — the election is decorative') +
-          (scripted ? '   ⚠ outcome fully scripted' : ''));
-    }
-    const nxt = new Set();
-    for (const v of reach) for (const c of d.choices) nxt.add(clamp(v + ((c.effects || {}).approval ?? 0)));
-    reach = nxt;
-  }
+for (const { d, reach } of reachableBallots(DECISIONS, TUNING)) {
+  const need = d.approvalNeeded ?? 30;
+  const lo = Math.min(...reach), hi = Math.max(...reach);
+  const canFail = [...reach].some((v) => v < need);
+  const scripted = d.choices.every((c) => c.result === 'lose');
+  const noWinPath = !d.choices.some((c) => c.result === 'win');
+  report.elections.push({ year: d.year, need, lo, hi, canFail, scripted, noWinPath });
+  say(`  ${d.year}  need ≥${String(need).padStart(2)}%   approval reachable [${lo}, ${hi}]   ` +
+      (canFail ? 'gate can bind' : '⚠ GATE CAN NEVER BIND — the election is decorative') +
+      (scripted ? '   ⚠ outcome fully scripted' : ''));
 }
 
 // ── 3. Best / worst achievable score (beam search) ───────────────────────────
-rule('3 · SCORE ENVELOPE  (beam search, width 200k, base effects only)');
+rule('3 · SCORE ENVELOPE  (beam search, width 200k)');
 function beam(maximize, width = 200_000) {
-  let states = new Map([[SCORE_METRICS.map(() => 50).join(','), { v: SCORE_METRICS.map(() => 50), p: [] }]]);
-  for (const d of DECISIONS) {
+  let states = new Map([[0, { v: SCORE_METRICS.map(() => 50), approval: 50, opposition: 0 }]]);
+  for (const [i, d] of DECISIONS.entries()) {
     const nxt = new Map();
-    for (const { v, p } of states.values()) {
-      d.choices.forEach((c, ci) => {
+    for (const { v, approval, opposition } of states.values()) {
+      const card = activeCard(d, opposition);
+      for (const c of card.choices) {
         const e = c.effects || {};
         const nv = SCORE_METRICS.map((m, k) => clamp(v[k] + (e[m] ?? 0)));
-        const key = nv.join(',');
-        if (!nxt.has(key)) nxt.set(key, { v: nv, p: [...p, ci] });
-      });
+        const turn = resolveTurn(card, c, approval, opposition, DECISIONS[i + 1], TUNING.oppositionYears);
+        const key = nv.join(',') + ',' + turn.approval + ',' + turn.opposition;
+        if (!nxt.has(key)) nxt.set(key, { v: nv, approval: turn.approval, opposition: turn.opposition });
+      }
     }
     states = new Map([...nxt.entries()]
       .sort((a, b) => {
@@ -154,7 +148,7 @@ report.positional = {
 say(`  always click choice #1 → ${report.positional.alwaysFirst.toFixed(1)}`);
 say(`  always click the middle → ${report.positional.alwaysMiddle.toFixed(1)}`);
 say(`  always click the last   → ${report.positional.alwaysLast.toFixed(1)}`);
-say(`  choice #1 is the highest-scoring option in ${report.positional.firstIsOptimal}/${DECISIONS.length} decisions`);
+say(`  government cards only: choice #1 is the highest-scoring option in ${report.positional.firstIsOptimal}/${DECISIONS.length} decisions`);
 say(TUNING.shuffleChoices
   ? '  (choices are shuffled per run, so the player cannot exploit this — but the content gradient is still real)'
   : '  ⚠ choices are NOT shuffled: the above is a live exploit');
@@ -162,7 +156,8 @@ say(TUNING.shuffleChoices
 // ── 7. Strictly dominated choices ────────────────────────────────────────────
 rule('7 · STRICTLY DOMINATED CHOICES  (base effects only)');
 report.dominated = [];
-for (const d of DECISIONS) {
+const cards = DECISIONS.flatMap(d => d.bill ? [d, activeCard(d, 1)] : [d]);
+for (const d of cards) {
   const eff = d.choices.map((c) => c.effects || {});
   eff.forEach((a, i) => {
     const by = eff.findIndex((b, j) => j !== i &&
@@ -175,10 +170,10 @@ for (const d of DECISIONS) {
     }
   });
 }
-say(`  ${report.dominated.length} of ${DECISIONS.reduce((a, d) => a + d.choices.length, 0)} choices are strictly dominated.`);
+say(`  ${report.dominated.length} of ${cards.reduce((a, d) => a + d.choices.length, 0)} choices are strictly dominated.`);
 
 // ── 8. Decision leverage ─────────────────────────────────────────────────────
-rule('8 · DECISION LEVERAGE  (base effects only, best minus worst)');
+rule('8 · DECISION LEVERAGE  (government cards only)');
 report.leverage = DECISIONS.map((d) => ({
   year: d.year, title: d.title,
   spread: (() => {

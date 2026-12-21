@@ -81,28 +81,39 @@ Economy recovers to 40, the authored Tight or Room stance returns.
 
 ### The tooling
 
-Earlier choices can open up to three pending consequences. Each countdown
-includes the target decision and counts elections. On the due screen, each
-option explains its modifier and the total change after opposition and bounds.
-The decision log preserves settled files. Autosaves replay from the seed and
-canonical picks. Older saves keep past results and carry forward future files.
+`tools/balance.mjs` tracks every reachable pair of Approval and remaining
+opposition turns to test election gates. Its reports cover the following.
 
-Ranges, election gates, beam search, dominance and leverage use base effects
-only. History can change those estimates. Historical runs and random samples
-use the page’s full turn calculation, extracted by `tools/load-game.mjs`.
+- government-only ranges and controllable swing for every metric
+- whether each election's approval gate can ever actually bind
+- the best and worst achievable score (beam search)
+- what the real historical timeline scores under the same rules
+- the distribution of 300,000 seeded random runs
+- every strictly dominated choice
+- government-only decision leverage
 
-`npm run check` compares findings against `tools/balance-baseline.json`, checks
-generated files and runs the DOM tests. Those tests also compare page results
-with the analyzer on historical, fixed and seeded paths.
+`npm run check` compares findings with `tools/balance-baseline.json` and fails
+on new problems. `tools/load-game.mjs` loads turn rules from `index.html`.
+The DOM tests compare the analyzer and live game across complete runs.
 
 ### Tuning
 
 Behavioural switches live in one `TUNING` object at the top of the game script —
-choice shuffling, opposition length and severity, the end-screen statistic,
+choice shuffling, opposition length, the end-screen statistic,
 autosave. Each is one flag to revert.
 
 `HISTORICAL_PATH` records which choice matches what actually happened, for each
 decision. It's what makes the "you beat history" claim falsifiable.
+
+### Opposition
+
+Set `TUNING.oppositionYears` to 0, 1 or 2. It counts policy turns after a loss.
+At 0, government cards continue immediately. At 1 or 2, a fictional rival bill
+replaces each eligible card. Edit its nested `bill.choices` in canonical order
+(Obstruct, Amend, Let Them Own It). Effects replace the original policy entirely.
+Approval tracks party support. Letting a bill pass at 50% or more after effects
+can restore office early. A scheduled ballot takes priority and tests support
+before campaign effects. Run `npm run docs` and `npm run check` after tuning.
 
 ---
 

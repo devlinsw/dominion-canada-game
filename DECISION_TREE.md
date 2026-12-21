@@ -43,7 +43,7 @@ Ranges, beam search, dominance, leverage and choice tables use base effects only
 
 ## Game Flow
 
-The game is linear: 25 decision points in chronological order (1968 → 2025), of which 4 are elections. Each decision offers 2–3 choices; the choice order is shuffled per run, so screen position carries no information.
+The game is linear: 25 decision points in chronological order (1968 → 2025), of which 4 are elections. Each decision offers 2–3 choices; government and campaign choices shuffle per run. Rival bills use fixed response order.
 
 ```
 START
@@ -109,7 +109,7 @@ END — "Your Canada, 2030"
 All metrics start at **50** and are clamped to **0–100**. The first six determine the
 final score; **Approval** gates elections but is excluded from scoring.
 
-| Metric | Reachable range | Decisions that move it | Controllable swing |
+| Metric | Government-only range | Decisions that move it | Controllable swing |
 |---|---|---|---|
 | **National Unity** | 0–100 | 24/25 | 253 |
 | **Economy** | 0–100 | 19/25 | 172 |
@@ -126,8 +126,8 @@ final score; **Approval** gates elections but is excluded from scoring.
 | Year | Title | Approval needed | Approval reachable at that point | Gate binds? |
 |---|---|---|---|---|
 | 1972 | Election of 1972 | 41% | 34–73 | yes |
-| 1980 | The Quebec Referendum | 28% | 26–84 | yes |
-| 1984 | Election of 1984 | 49% | 18–92 | yes |
+| 1980 | The Quebec Referendum | 28% | 19–84 | yes |
+| 1984 | Election of 1984 | 49% | 10–92 | yes |
 | 2015 | Election of 2015 | 30% | 0–100 | yes |
 
 **Resolution** (single implementation, shared by the UI and the analyzer):
@@ -141,7 +141,9 @@ function resolveElection(decision, choice, approvalAtBallot) {
 }
 ```
 
-**Defeat has teeth.** Losing puts you in opposition for the next 2 decisions: you are still asked, but your choice lands at 50% strength.
+Defeat starts or resets a stint of up to 2 rival bills. Approval is measured before campaign effects. A win or minority restores office immediately.
+After the final bill the rival falls between scenes. Earlier, Let Them Own It restores office at 50% post-response Approval if another ordinary scene follows. Transfers add no wins.
+A ballot takes priority. Defeat in 1980 leads to the 1982 bill and then the 1984 campaign. Losses in 1972, 1984 and 2015 can lead to two bills each. The 1995 referendum remains ordinary.
 
 ---
 
@@ -226,6 +228,16 @@ same rules. That, not 50, is the bar for "you beat history".
 | 1 | Yes — Canada must not be embarrassed | +5 | -8 | — | — | +2 | +3 | +5 | +2 |  |
 | 2 | No — let Montreal handle its own mess | -8 | +3 | — | — | -2 | — | -5 | -7 | **✓ actual** |
 
+**In opposition only · Olympic Rescue Bill** (fictional alternative)
+
+The Rival Government guarantees every Montreal Olympic overrun. A national show of solidarity could leave Ottawa with unlimited debt.
+
+| Response | National Unity | Economy | Rights & Liberties | Environment | Sovereignty | Social Wellbeing | Approval | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| Obstruct | -1 | +2 | — | — | — | — | -6 | Your delay defeats the bill. Ottawa frees reserves for investment, but Montreal feels abandoned. Voters blame Your Party for gridlock. |
+| Amend | +3 | -1 | — | — | — | — | +2 | The rival passes your amendment to cap the federal guarantee. Montreal gets national backing with a smaller draw on federal funds. Voters credit Your Party for bargaining. |
+| Let Them Own It | +5 | -7 | — | — | — | — | +6 | The rival passes the original bill. Canada rallies behind the Games as runaway costs drain the treasury. A backlash shifts support to Your Party. |
+
 ### 📜 1977 — The Berger Inquiry
 
 > A pipeline company wants to build across the Mackenzie Valley — through Dene and Inuit land, unceded and untouched. Justice Thomas Berger has held hearings across the North — the first time Indigenous voices were heard on a resource project. His report recommends a 10-year moratorium. The pipeline would open the Arctic to industry. *The world is watching: what does Canada value more — energy or land?*
@@ -237,6 +249,16 @@ same rules. That, not 50, is the bar for "you beat history".
 | 1 | Accept the moratorium — listen to the land | +3 | -5 | +8 | +12 | +3 | +5 | — | +26 | **✓ actual** |
 | 2 | Build the pipeline — the North needs development | -3 | +8 | -5 | -12 | +5 | +2 | — | -5 |  |
 | 3 | Build it with Indigenous co-ownership | +4 | +5 | +5 | -4 | +3 | +6 | — | +19 |  |
+
+**In opposition only · Northern Pipeline Bill** (fictional alternative)
+
+The Rival Government fast-tracks pipeline construction. New jobs could cost the North vital habitat.
+
+| Response | National Unity | Economy | Rights & Liberties | Environment | Sovereignty | Social Wellbeing | Approval | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| Obstruct | — | -1 | — | +2 | — | — | -6 | Your delay defeats the bill. Habitat recovers while construction jobs stall. Voters blame Your Party for gridlock. |
+| Amend | — | +3 | — | -1 | — | — | +2 | The rival passes your amendment to require protected routes and monitoring. Crews find work along monitored routes that spare most habitat. Voters credit Your Party for bargaining. |
+| Let Them Own It | — | +5 | — | -7 | — | — | +6 | The rival passes the original bill. Construction booms as the pipeline cuts across migration corridors. A backlash shifts support to Your Party. |
 
 ### 📜 1980 — The National Energy Program
 
@@ -273,6 +295,16 @@ same rules. That, not 50, is the bar for "you beat history".
 | 2 | Negotiate until Quebec agrees | +5 | — | +3 | — | +5 | — | -5 | +13 |  |
 | 3 | Patriate without the Charter | +2 | — | -8 | — | +10 | — | +2 | +4 |  |
 
+**In opposition only · Charter Bill** (fictional alternative)
+
+The Rival Government moves ahead without provincial agreement. Stronger liberties could deepen provincial divisions.
+
+| Response | National Unity | Economy | Rights & Liberties | Environment | Sovereignty | Social Wellbeing | Approval | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| Obstruct | +2 | — | -1 | — | — | — | -6 | Your delay defeats the bill. Provinces reopen talks, but rights protections must wait. Voters blame Your Party for gridlock. |
+| Amend | -1 | — | +3 | — | — | — | +2 | The rival passes your amendment to add a provincial review conference. The conference eases tensions as new freedoms take effect. Voters credit Your Party for bargaining. |
+| Let Them Own It | -7 | — | +5 | — | — | — | +6 | The rival passes the original bill. Courts enforce new freedoms while excluded provinces turn against Ottawa. A backlash shifts support to Your Party. |
+
 ### 🗳️ 1984 — Election of 1984
 
 > You've been PM for 16 years. The economy has struggled. The NEP angered the West. Quebec is still out of the constitution. But you patriated the Constitution and gave Canadians the Charter. The voters are tired of you. *It's time.*
@@ -297,6 +329,16 @@ same rules. That, not 50, is the bar for "you beat history".
 | 2 | Oppose — renegotiate for cultural exemptions | +2 | +4 | — | — | +3 | +3 | -2 | +12 |  |
 | 3 | Kill the deal — build east-west trade instead | +5 | -10 | — | — | +8 | +3 | -5 | +6 |  |
 
+**In opposition only · Trade Bill** (fictional alternative)
+
+The Rival Government drops trade barriers immediately. Exporters stand to gain as Canada loses control of key industries.
+
+| Response | National Unity | Economy | Rights & Liberties | Environment | Sovereignty | Social Wellbeing | Approval | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| Obstruct | — | -1 | — | — | +2 | — | -6 | Your delay defeats the bill. Canada secures domestic control of supply chains while exporters lose orders. Voters blame Your Party for gridlock. |
+| Amend | — | +3 | — | — | -1 | — | +2 | The rival passes your amendment to reserve strategic industries. Strategic firms stay Canadian as most exports gain market access. Voters credit Your Party for bargaining. |
+| Let Them Own It | — | +5 | — | — | -7 | — | +6 | The rival passes the original bill. Exports surge while foreign buyers take control of critical industries. A backlash shifts support to Your Party. |
+
 ### 📜 1991 — The GST
 
 > The government needs revenue. The deficit is enormous. The proposal: a 7% Goods and Services Tax on almost everything. It's deeply unpopular — every Canadian will see it on every receipt. But it will fund the social state for a generation.
@@ -308,6 +350,16 @@ same rules. That, not 50, is the bar for "you beat history".
 | 1 | Implement the GST | -3 | +5 | — | — | — | +3 | -12 | +5 | **✓ actual** |
 | 2 | Replace with a hidden manufacturer's tax | +1 | +3 | — | — | — | +1 | +2 | +5 |  |
 | 3 | Cut spending instead — no new tax | -5 | +6 | -2 | — | +2 | -10 | +3 | -9 |  |
+
+**In opposition only · Sales Tax Bill** (fictional alternative)
+
+The Rival Government extends the sales tax to necessities. Reliable revenue could push families into hardship.
+
+| Response | National Unity | Economy | Rights & Liberties | Environment | Sovereignty | Social Wellbeing | Approval | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| Obstruct | — | -1 | — | — | — | +2 | -6 | Your delay defeats the bill. Families rebuild savings, but the deficit widens. Voters blame Your Party for gridlock. |
+| Amend | — | +3 | — | — | — | -1 | +2 | The rival passes your amendment to rebate low-income households. Rebates shield poorer families while Ottawa collects new revenue. Voters credit Your Party for bargaining. |
+| Let Them Own It | — | +5 | — | — | — | -7 | +6 | The rival passes the original bill. Public finances recover as families cut back on essentials. A backlash shifts support to Your Party. |
 
 ### 📜 1992 — The Meech Lake Accord
 
@@ -429,6 +481,16 @@ same rules. That, not 50, is the bar for "you beat history".
 | 2 | Decriminalize only — no retail market | +2 | — | +6 | — | +4 | +3 | +2 | +15 |  |
 | 3 | Keep it criminal — not now | +3 | -3 | +2 | — | +2 | -3 | +3 | +1 |  |
 
+**In opposition only · Cannabis Retail Bill** (fictional alternative)
+
+The Rival Government allows unrestricted cannabis advertising. Commercial freedom could expose children to aggressive marketing.
+
+| Response | National Unity | Economy | Rights & Liberties | Environment | Sovereignty | Social Wellbeing | Approval | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| Obstruct | — | — | -1 | — | — | +2 | -6 | Your delay defeats the bill. Youth prevention efforts gain ground while retailers face speech limits. Voters blame Your Party for gridlock. |
+| Amend | — | — | +3 | — | — | -1 | +2 | The rival passes your amendment to restrict youth-facing advertising. Retailers can advertise to adults with fewer ads reaching children. Voters credit Your Party for bargaining. |
+| Let Them Own It | — | — | +5 | — | — | -7 | +6 | The rival passes the original bill. Retailers speak freely as promotions drive up youth use. A backlash shifts support to Your Party. |
+
 ### 📜 2019 — The Carbon Tax
 
 > You've implemented a national carbon price — $20 per tonne in 2019, rising to $50 by 2022, and $170 by 2030. It's the most controversial climate policy in Canadian history. Alberta calls it *'the second NEP.'* The Conservatives make it their central attack. But economists say it's the most efficient way to cut emissions. The revenue goes back to Canadians as a dividend check. *Six years from now, a new government will scrap the consumer fuel charge entirely — but right now, in 2019, you're setting the course.*
@@ -440,6 +502,16 @@ same rules. That, not 50, is the bar for "you beat history".
 | 1 | Hold firm — the price rises as planned | -5 | -3 | — | +8 | +3 | +2 | -5 | +5 | **✓ actual** |
 | 2 | Pause the increases — freeze at $50 | +2 | +2 | — | +3 | — | — | +3 | +7 |  |
 | 3 | Scrap the carbon tax — use regulations instead | +5 | +5 | — | -5 | -2 | -2 | +5 | +1 |  |
+
+**In opposition only · Carbon Levy Bill** (fictional alternative)
+
+The Rival Government charges for emissions without rebates. Cleaner energy could come at a steep cost to households.
+
+| Response | National Unity | Economy | Rights & Liberties | Environment | Sovereignty | Social Wellbeing | Approval | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| Obstruct | — | +2 | — | -1 | — | — | -6 | Your delay defeats the bill. Household spending rebounds while emissions climb. Voters blame Your Party for gridlock. |
+| Amend | — | -1 | — | +3 | — | — | +2 | The rival passes your amendment to return part of the levy to households. Partial refunds soften the cost as households switch to cleaner fuels. Voters credit Your Party for bargaining. |
+| Let Them Own It | — | -7 | — | +5 | — | — | +6 | The rival passes the original bill. Emissions fall sharply as heating bills squeeze family budgets. A backlash shifts support to Your Party. |
 
 ### 📜 2020 — The Pandemic
 
@@ -467,7 +539,7 @@ same rules. That, not 50, is the bar for "you beat history".
 
 ---
 
-## Full decision map
+## Government decision map
 
 ```mermaid
 graph TD

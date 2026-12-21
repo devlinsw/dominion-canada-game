@@ -289,6 +289,46 @@
     "approval_needed": null,
     "historical_choice_index": 1,
     "context": "Montreal is hosting the 1976 Olympics. The facilities are spectacular — but the costs are spiraling. Mayor Jean Drapeau promised the Games would pay for themselves. They won't. The final bill will be billions. Do you bail out the Games?",
+    "bill": {
+      "title": "Olympic Rescue Bill",
+      "context": "The Rival Government guarantees every Montreal Olympic overrun.",
+      "stakes": "A national show of solidarity could leave Ottawa with unlimited debt.",
+      "choices": [
+        {
+          "id": "obstruct",
+          "label": "Obstruct",
+          "desc": "Delay the vote until the bill dies.",
+          "effects": {
+            "economy": 2,
+            "unity": -1,
+            "approval": -6
+          },
+          "consequence": "Your delay defeats the bill. Ottawa frees reserves for investment, but Montreal feels abandoned. Voters blame Your Party for gridlock."
+        },
+        {
+          "id": "amend",
+          "label": "Amend",
+          "desc": "Cap the federal guarantee.",
+          "effects": {
+            "economy": -1,
+            "unity": 3,
+            "approval": 2
+          },
+          "consequence": "The rival passes your amendment to cap the federal guarantee. Montreal gets national backing with a smaller draw on federal funds. Voters credit Your Party for bargaining."
+        },
+        {
+          "id": "own",
+          "label": "Let Them Own It",
+          "desc": "Let the original bill pass and hold the rival accountable.",
+          "effects": {
+            "economy": -7,
+            "unity": 5,
+            "approval": 6
+          },
+          "consequence": "The rival passes the original bill. Canada rallies behind the Games as runaway costs drain the treasury. A backlash shifts support to Your Party."
+        }
+      ]
+    },
     "choices": [
       {
         "index": 0,
@@ -332,6 +372,46 @@
     "approval_needed": null,
     "historical_choice_index": 0,
     "context": "A pipeline company wants to build across the Mackenzie Valley — through Dene and Inuit land, unceded and untouched. Justice Thomas Berger has held hearings across the North — the first time Indigenous voices were heard on a resource project. His report recommends a 10-year moratorium. The pipeline would open the Arctic to industry. <em>The world is watching: what does Canada value more — energy or land?</em>",
+    "bill": {
+      "title": "Northern Pipeline Bill",
+      "context": "The Rival Government fast-tracks pipeline construction.",
+      "stakes": "New jobs could cost the North vital habitat.",
+      "choices": [
+        {
+          "id": "obstruct",
+          "label": "Obstruct",
+          "desc": "Delay the vote until the bill dies.",
+          "effects": {
+            "enviro": 2,
+            "economy": -1,
+            "approval": -6
+          },
+          "consequence": "Your delay defeats the bill. Habitat recovers while construction jobs stall. Voters blame Your Party for gridlock."
+        },
+        {
+          "id": "amend",
+          "label": "Amend",
+          "desc": "Require protected routes and monitoring.",
+          "effects": {
+            "enviro": -1,
+            "economy": 3,
+            "approval": 2
+          },
+          "consequence": "The rival passes your amendment to require protected routes and monitoring. Crews find work along monitored routes that spare most habitat. Voters credit Your Party for bargaining."
+        },
+        {
+          "id": "own",
+          "label": "Let Them Own It",
+          "desc": "Let the original bill pass and hold the rival accountable.",
+          "effects": {
+            "enviro": -7,
+            "economy": 5,
+            "approval": 6
+          },
+          "consequence": "The rival passes the original bill. Construction booms as the pipeline cuts across migration corridors. A backlash shifts support to Your Party."
+        }
+      ]
+    },
     "choices": [
       {
         "index": 0,
@@ -523,6 +603,46 @@
     "approval_needed": null,
     "historical_choice_index": 0,
     "context": "The British North America Act — Canada's constitution — is still a British law. You want to patriate it: bring it home, with a Canadian amending formula and a <em>Charter of Rights and Freedoms</em>. Eight premiers oppose you. Quebec has never signed the 1982 Constitution. This is the biggest constitutional moment since 1867.",
+    "bill": {
+      "title": "Charter Bill",
+      "context": "The Rival Government moves ahead without provincial agreement.",
+      "stakes": "Stronger liberties could deepen provincial divisions.",
+      "choices": [
+        {
+          "id": "obstruct",
+          "label": "Obstruct",
+          "desc": "Delay the vote until the bill dies.",
+          "effects": {
+            "unity": 2,
+            "rights": -1,
+            "approval": -6
+          },
+          "consequence": "Your delay defeats the bill. Provinces reopen talks, but rights protections must wait. Voters blame Your Party for gridlock."
+        },
+        {
+          "id": "amend",
+          "label": "Amend",
+          "desc": "Add a provincial review conference.",
+          "effects": {
+            "unity": -1,
+            "rights": 3,
+            "approval": 2
+          },
+          "consequence": "The rival passes your amendment to add a provincial review conference. The conference eases tensions as new freedoms take effect. Voters credit Your Party for bargaining."
+        },
+        {
+          "id": "own",
+          "label": "Let Them Own It",
+          "desc": "Let the original bill pass and hold the rival accountable.",
+          "effects": {
+            "unity": -7,
+            "rights": 5,
+            "approval": 6
+          },
+          "consequence": "The rival passes the original bill. Courts enforce new freedoms while excluded provinces turn against Ottawa. A backlash shifts support to Your Party."
+        }
+      ]
+    },
     "choices": [
       {
         "id": "charter",
@@ -584,6 +704,11 @@
     "approval_needed": 49,
     "historical_choice_index": 0,
     "context": "You've been PM for 16 years. The economy has struggled. The NEP angered the West. Quebec is still out of the constitution. But you patriated the Constitution and gave Canadians the Charter. The voters are tired of you. <em>It's time.</em>",
+    "challenger": [
+      "Defend the Charter and argue for Canadian independence under a new government.",
+      "Offer voters an experienced alternative to the rival cabinet.",
+      "Put a new opposition leader at the head of the campaign."
+    ],
     "choices": [
       {
         "index": 0,
@@ -635,6 +760,46 @@
     "approval_needed": null,
     "historical_choice_index": 0,
     "context": "The new Progressive Conservative government has negotiated a Free Trade Agreement with the United States. It's the defining issue of the era. Free traders say it will transform the economy. Critics say it's the <em>beginning of the end of Canadian sovereignty</em> — a slow absorption into the American orbit. The election is a referendum on free trade.",
+    "bill": {
+      "title": "Trade Bill",
+      "context": "The Rival Government drops trade barriers immediately.",
+      "stakes": "Exporters stand to gain as Canada loses control of key industries.",
+      "choices": [
+        {
+          "id": "obstruct",
+          "label": "Obstruct",
+          "desc": "Delay the vote until the bill dies.",
+          "effects": {
+            "sovereign": 2,
+            "economy": -1,
+            "approval": -6
+          },
+          "consequence": "Your delay defeats the bill. Canada secures domestic control of supply chains while exporters lose orders. Voters blame Your Party for gridlock."
+        },
+        {
+          "id": "amend",
+          "label": "Amend",
+          "desc": "Reserve strategic industries.",
+          "effects": {
+            "sovereign": -1,
+            "economy": 3,
+            "approval": 2
+          },
+          "consequence": "The rival passes your amendment to reserve strategic industries. Strategic firms stay Canadian as most exports gain market access. Voters credit Your Party for bargaining."
+        },
+        {
+          "id": "own",
+          "label": "Let Them Own It",
+          "desc": "Let the original bill pass and hold the rival accountable.",
+          "effects": {
+            "sovereign": -7,
+            "economy": 5,
+            "approval": 6
+          },
+          "consequence": "The rival passes the original bill. Exports surge while foreign buyers take control of critical industries. A backlash shifts support to Your Party."
+        }
+      ]
+    },
     "choices": [
       {
         "index": 0,
@@ -695,6 +860,46 @@
     "approval_needed": null,
     "historical_choice_index": 0,
     "context": "The government needs revenue. The deficit is enormous. The proposal: a 7% Goods and Services Tax on almost everything. It's deeply unpopular — every Canadian will see it on every receipt. But it will fund the social state for a generation.",
+    "bill": {
+      "title": "Sales Tax Bill",
+      "context": "The Rival Government extends the sales tax to necessities.",
+      "stakes": "Reliable revenue could push families into hardship.",
+      "choices": [
+        {
+          "id": "obstruct",
+          "label": "Obstruct",
+          "desc": "Delay the vote until the bill dies.",
+          "effects": {
+            "social": 2,
+            "economy": -1,
+            "approval": -6
+          },
+          "consequence": "Your delay defeats the bill. Families rebuild savings, but the deficit widens. Voters blame Your Party for gridlock."
+        },
+        {
+          "id": "amend",
+          "label": "Amend",
+          "desc": "Rebate low-income households.",
+          "effects": {
+            "social": -1,
+            "economy": 3,
+            "approval": 2
+          },
+          "consequence": "The rival passes your amendment to rebate low-income households. Rebates shield poorer families while Ottawa collects new revenue. Voters credit Your Party for bargaining."
+        },
+        {
+          "id": "own",
+          "label": "Let Them Own It",
+          "desc": "Let the original bill pass and hold the rival accountable.",
+          "effects": {
+            "social": -7,
+            "economy": 5,
+            "approval": 6
+          },
+          "consequence": "The rival passes the original bill. Public finances recover as families cut back on essentials. A backlash shifts support to Your Party."
+        }
+      ]
+    },
     "choices": [
       {
         "index": 0,
@@ -1302,6 +1507,46 @@
     "approval_needed": null,
     "historical_choice_index": 0,
     "context": "You promised to legalize recreational cannabis. The first major country to do so. The arguments: end the black market, keep money away from organized crime, regulate quality, stop criminalizing young people. The opposition: it normalizes drug use, endangers youth, displeases the international community. <em>Canada would be the second country in the world, after Uruguay.</em>",
+    "bill": {
+      "title": "Cannabis Retail Bill",
+      "context": "The Rival Government allows unrestricted cannabis advertising.",
+      "stakes": "Commercial freedom could expose children to aggressive marketing.",
+      "choices": [
+        {
+          "id": "obstruct",
+          "label": "Obstruct",
+          "desc": "Delay the vote until the bill dies.",
+          "effects": {
+            "social": 2,
+            "rights": -1,
+            "approval": -6
+          },
+          "consequence": "Your delay defeats the bill. Youth prevention efforts gain ground while retailers face speech limits. Voters blame Your Party for gridlock."
+        },
+        {
+          "id": "amend",
+          "label": "Amend",
+          "desc": "Restrict youth-facing advertising.",
+          "effects": {
+            "social": -1,
+            "rights": 3,
+            "approval": 2
+          },
+          "consequence": "The rival passes your amendment to restrict youth-facing advertising. Retailers can advertise to adults with fewer ads reaching children. Voters credit Your Party for bargaining."
+        },
+        {
+          "id": "own",
+          "label": "Let Them Own It",
+          "desc": "Let the original bill pass and hold the rival accountable.",
+          "effects": {
+            "social": -7,
+            "rights": 5,
+            "approval": 6
+          },
+          "consequence": "The rival passes the original bill. Retailers speak freely as promotions drive up youth use. A backlash shifts support to Your Party."
+        }
+      ]
+    },
     "choices": [
       {
         "index": 0,
@@ -1365,6 +1610,46 @@
     "approval_needed": null,
     "historical_choice_index": 0,
     "context": "You've implemented a national carbon price — $20 per tonne in 2019, rising to $50 by 2022, and $170 by 2030. It's the most controversial climate policy in Canadian history. Alberta calls it <em>'the second NEP.'</em> The Conservatives make it their central attack. But economists say it's the most efficient way to cut emissions. The revenue goes back to Canadians as a dividend check. <em>Six years from now, a new government will scrap the consumer fuel charge entirely — but right now, in 2019, you're setting the course.</em>",
+    "bill": {
+      "title": "Carbon Levy Bill",
+      "context": "The Rival Government charges for emissions without rebates.",
+      "stakes": "Cleaner energy could come at a steep cost to households.",
+      "choices": [
+        {
+          "id": "obstruct",
+          "label": "Obstruct",
+          "desc": "Delay the vote until the bill dies.",
+          "effects": {
+            "economy": 2,
+            "enviro": -1,
+            "approval": -6
+          },
+          "consequence": "Your delay defeats the bill. Household spending rebounds while emissions climb. Voters blame Your Party for gridlock."
+        },
+        {
+          "id": "amend",
+          "label": "Amend",
+          "desc": "Return part of the levy to households.",
+          "effects": {
+            "economy": -1,
+            "enviro": 3,
+            "approval": 2
+          },
+          "consequence": "The rival passes your amendment to return part of the levy to households. Partial refunds soften the cost as households switch to cleaner fuels. Voters credit Your Party for bargaining."
+        },
+        {
+          "id": "own",
+          "label": "Let Them Own It",
+          "desc": "Let the original bill pass and hold the rival accountable.",
+          "effects": {
+            "economy": -7,
+            "enviro": 5,
+            "approval": 6
+          },
+          "consequence": "The rival passes the original bill. Emissions fall sharply as heating bills squeeze family budgets. A backlash shifts support to Your Party."
+        }
+      ]
+    },
     "choices": [
       {
         "index": 0,

@@ -42,7 +42,7 @@ function extractLiteral(src, name) {
   return vm.runInNewContext(`(${literal})`);
 }
 
-const DEFAULT_TUNING = { oppositionYears: 0, oppositionScale: 1 };
+const DEFAULT_TUNING = { oppositionYears: 2 };
 
 export function loadGame(htmlPath = path.join(REPO, 'index.html')) {
   const src = fs.readFileSync(htmlPath, 'utf8');
@@ -64,18 +64,41 @@ export const SCORE_METRICS = ['unity', 'economy', 'rights', 'enviro', 'sovereign
 export const ALL_METRICS = [...SCORE_METRICS, 'approval'];
 export const clamp = (v) => Math.max(0, Math.min(100, v));
 
-// Compile once per extracted timeline, including content validation.
-const engines = new WeakMap();
+// Compile the browser's pure turn functions once without running the UI.
+const source = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+const rules = source.slice(source.indexOf('function activeCard('), source.indexOf('function applyEffects(')) +
+  source.slice(source.indexOf('function resolveElection('), source.indexOf('const HISTORICAL_METRICS'));
+export const { activeCard, resolveTurn, resolveElection } = vm.compileFunction(
+  rules + '\nreturn { activeCard, resolveTurn, resolveElection };', ['clamp'])(clamp);
 
-export function simulate(DECISIONS, chooser, tuning) {
-  const loaded = engines.get(DECISIONS);
-  const engine = !tuning || loaded.tuning === tuning ? loaded.engine
-    : loaded.create(DECISIONS, tuning, SCORE_METRICS);
+// Only support and remaining bills affect which paths reach a ballot.
+export function* reachableBallots(decisions, tuning) {
+  let states = new Map([[50, { approval: 50, opposition: 0 }]]);
+  for (const [i, d] of decisions.entries()) {
+    if (d.election) yield { d, reach: new Set([...states.values()].map(s => s.approval)) };
+    const next = new Map();
+    for (const { approval, opposition } of states.values()) {
+      const card = activeCard(d, opposition);
+      for (const c of card.choices) {
+        const result = resolveTurn(card, c, approval, opposition, decisions[i + 1], tuning.oppositionYears);
+        next.set(result.opposition * 101 + result.approval, result);
+      }
+    }
+    states = next;
+  }
+}
+
+export function simulate(DECISIONS, chooser, TUNING = DEFAULT_TUNING) {
+  const m = Object.fromEntries(ALL_METRICS.map((k) => [k, 50]));
   const picks = [];
-  const metrics = engine.playPath((d, i) => {
-    const pick = chooser(d, i);
-    picks.push(pick);
-    return pick;
+  let opposition = 0;
+  DECISIONS.forEach((d, i) => {
+    const card = activeCard(d, opposition);
+    const ci = chooser(card, i);
+    picks.push(ci);
+    const c = card.choices[ci];
+    opposition = resolveTurn(card, c, m.approval, opposition, DECISIONS[i + 1], TUNING.oppositionYears).opposition;
+    for (const [k, v] of Object.entries(c.effects || {})) if (k in m) m[k] = clamp(m[k] + v);
   });
   return { metrics, picks, score: engine.finalScore(metrics) };
 }
