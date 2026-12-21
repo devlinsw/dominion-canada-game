@@ -2,7 +2,7 @@
 
 **Replay Canada, 1968–2030.**
 
-You are elected Prime Minister in April 1968. You face 23 real decisions — the
+You are elected Prime Minister in April 1968. You face 25 decisions — the
 Official Languages Act, the October Crisis, the NEP, patriation, free trade, two
 Quebec referendums, Kyoto, the oil sands, CERB, the Trump tariffs — and four
 elections. Then you find out what your Canada looks like in 2030.

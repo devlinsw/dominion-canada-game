@@ -21,7 +21,8 @@ const out = [];
 const say = (s = '') => { if (!JSON_OUT) console.log(s); out.push(s); };
 const rule = (t) => { say(''); say('─'.repeat(72)); say(t); say('─'.repeat(72)); };
 
-const report = {};
+const report = { scope: 'Ranges, beam search, dominance and leverage use base effects only. Earlier decisions can change later effects.' };
+say(report.scope);
 const failures = [];
 const assert = (ok, msg) => { if (!ok) failures.push(msg); return ok; };
 
@@ -93,8 +94,8 @@ function beam(maximize, width = 200_000) {
 }
 report.maxScore = beam(true);
 report.minScore = beam(false);
-say(`  best possible  ${report.maxScore.score.toFixed(2)}   ${JSON.stringify(report.maxScore.metrics)}`);
-say(`  worst possible ${report.minScore.score.toFixed(2)}   ${JSON.stringify(report.minScore.metrics)}`);
+say(`  highest found  ${report.maxScore.score.toFixed(2)}   ${JSON.stringify(report.maxScore.metrics)}`);
+say(`  lowest found   ${report.minScore.score.toFixed(2)}   ${JSON.stringify(report.minScore.metrics)}`);
 
 // ── 4. Historical baseline ───────────────────────────────────────────────────
 rule('4 · HISTORICAL BASELINE  (what does the real timeline score, in the game\'s own units?)');
@@ -153,7 +154,7 @@ say(TUNING.shuffleChoices
   : '  ⚠ choices are NOT shuffled: the above is a live exploit');
 
 // ── 7. Strictly dominated choices ────────────────────────────────────────────
-rule('7 · STRICTLY DOMINATED CHOICES  (never rational to pick → dead options)');
+rule('7 · STRICTLY DOMINATED CHOICES  (base effects only)');
 report.dominated = [];
 const cards = DECISIONS.flatMap(d => d.bill ? [d, activeCard(d, 1)] : [d]);
 for (const d of cards) {

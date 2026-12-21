@@ -6,6 +6,41 @@
 
 ---
 
+## Pending consequences
+
+Ranges, beam search, dominance, leverage and choice tables use base effects only. Earlier decisions can change later effects. Modifiers apply before opposition scaling and bounds.
+
+### Language policy (languageDeferred)
+
+1968 · Delay — focus on the economy instead → 1980 · The Quebec Referendum
+
+- Campaign hard — 'My country is my country' (-2 unity). Shelving language reform weakened Ottawa’s pitch.
+- Let Quebecers decide for themselves (0 unity). Standing aside leaves language policy out of the campaign.
+
+### Emergency oversight (sunsetOversight)
+
+1970 · Invoke the Act but with a sunset clause → 1982 · Bringing the Constitution Home
+
+- Patriate with the Charter — with or without Quebec (+2 rights). The sunset clause lends credibility to immediate Charter protection.
+- Negotiate until Quebec agrees (0 rights). Delay forfeits the benefit of earlier oversight.
+- Patriate without the Charter (0 rights). Without a Charter, earlier oversight adds no protection.
+
+### Inclusion (multiculturalismRejected)
+
+1971 · Bilingualism is enough — reject multiculturalism → 1982 · Bringing the Constitution Home
+
+- Patriate with the Charter — with or without Quebec (0 social). The Charter safeguards communities excluded in 1971.
+- Negotiate until Quebec agrees (0 social). Negotiations keep safeguards open for excluded communities.
+- Patriate without the Charter (-2 social). Communities excluded in 1971 lose another safeguard.
+
+### Quebec consent (renewalPromised)
+
+1980 · Campaign hard — 'My country is my country' (win required) → 1982 · Bringing the Constitution Home
+
+- Patriate with the Charter — with or without Quebec (-2 unity). Promise broken. You proceed without Quebec’s consent.
+- Negotiate until Quebec agrees (+2 unity). Promise kept. You wait for Quebec’s consent.
+- Patriate without the Charter (-2 unity). Promise broken. Quebec has yet to agree.
+
 ## Game Flow
 
 The game is linear: 25 decision points in chronological order (1968 → 2025), of which 4 are elections. Each decision offers 2–3 choices; government and campaign choices shuffle per run. Rival bills use fixed response order.
@@ -118,12 +153,12 @@ A ballot takes priority. Defeat in 1980 leads to the 1982 bill and then the 1984
 finalScore = mean(unity, economy, rights, enviro, sovereign, social)
 ```
 
-The real timeline — the choices Canada actually made — scores **81.0** under these
+The real timeline — the choices Canada actually made — scores **80.7** under these
 same rules. That, not 50, is the bar for "you beat history".
 
 | Metric | Real history, 2030 |
 |---|---|
-| National Unity | 59 |
+| National Unity | 57 |
 | Economy | 62 |
 | Rights & Liberties | 95 |
 | Environment | 83 |

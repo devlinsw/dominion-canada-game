@@ -23,6 +23,7 @@ const sanitizeMermaid = (s) => String(s).replace(/["\[\]{}()|]/g, '').replace(/�
 
 // ── game_data.json ───────────────────────────────────────────────────────────
 const json = JSON.stringify(DECISIONS.map((d, i) => ({
+  id: d.id,
   index: i,
   year: d.year,
   term: d.term ?? null,
@@ -34,6 +35,7 @@ const json = JSON.stringify(DECISIONS.map((d, i) => ({
   bill: d.bill,
   challenger: d.challenger,
   choices: d.choices.map((c, ci) => ({
+    id: c.id, rule: c.rule, defeat: c.defeat,
     index: ci,
     label: c.label,
     desc: c.desc,
@@ -70,6 +72,24 @@ w('> array, so this document cannot drift from the game.');
 w('');
 w('---');
 w('');
+w('## Pending consequences');
+w('');
+w('Ranges, beam search, dominance, leverage and choice tables use base effects only. Earlier decisions can change later effects. Modifiers apply before opposition scaling and bounds.');
+w('');
+for (const d of DECISIONS) for (const c of d.choices) {
+  const r = c.rule;
+  if (!r) continue;
+  const target = DECISIONS.find(t => t.id === r.target);
+  w(`### ${r.name} (${r.key})`);
+  w('');
+  w(`${d.year} · ${c.label}${r.outcome ? ' (' + r.outcome + ' required)' : ''} → ${target.year} · ${target.title}`);
+  w('');
+  for (const option of target.choices) {
+    const { delta, reason } = r.options[option.id];
+    w(`- ${option.label} (${delta > 0 ? '+' : ''}${delta} ${r.metric}). ${reason}`);
+  }
+  w('');
+}
 w('## Game Flow');
 w('');
 w(`The game is linear: ${DECISIONS.length} decision points in chronological order ` +
